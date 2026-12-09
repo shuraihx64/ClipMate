@@ -1,6 +1,8 @@
-package com.grabber.downloader
+﻿package com.grabber.downloader
 
 import android.content.Context
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.util.Log
 import com.chaquo.python.PyObject
 import com.chaquo.python.Python
@@ -15,11 +17,17 @@ import java.util.concurrent.Semaphore
 internal data class Request(
   val jobId: String,
   val url: String,
-  val videoFormatId: String,
+  val videoFormatId: String?,
   val audioFormatId: String?,
   val container: String,
+  val downloadLocation: String = "Movies/Grabber",
   val title: String,
   val maxConcurrent: Int,
+  val wifiOnly: Boolean = false,
+  val downloadSubtitles: Boolean = false,
+  val includeChapters: Boolean = true,
+  val embedMetadata: Boolean = true,
+  val embedThumbnail: Boolean = false,
 )
 
 /**
@@ -51,12 +59,27 @@ internal class PythonEngine(
 
   private class JobState(
     val id: String,
+    val title: String,
     val control: EngineControl,
   ) {
     @Volatile var status: String = "queued"
     @Volatile var downloadedBytes: Double = 0.0
     @Volatile var totalBytes: Double? = null
     @Volatile var finishedAt: Long = 0L
+    @Volatile var lastNotifiedAt: Long = 0L
+  }
+
+  init {
+    DownloadForegroundService.cancelHandler = { targetJobId ->
+      if (targetJobId != null) {
+        cancel(targetJobId)
+      } else {
+        cancelAllActive()
+      }
+    }
+    DownloadForegroundService.timeoutHandler = {
+      cancelAllActive()
+    }
   }
 
   private val executor = Executors.newFixedThreadPool(3) { runnable ->
@@ -64,7 +87,13 @@ internal class PythonEngine(
   }
 
   private val jobs = ConcurrentHashMap<String, JobState>()
-  private val gate = Semaphore(1, true)
+  private class AdjustableSemaphore(permits: Int) : Semaphore(permits, true) {
+    fun shrink(permits: Int) {
+      reducePermits(permits)
+    }
+  }
+
+  private val gate = AdjustableSemaphore(1)
   private var configuredConcurrency = 1
 
   @Volatile private var python: Python? = null
@@ -103,7 +132,7 @@ internal class PythonEngine(
 
     lateinit var state: JobState
     val control = EngineControl { json -> onPythonProgress(state, json) }
-    state = JobState(request.jobId, control)
+    state = JobState(request.jobId, request.title, control)
 
     if (jobs.putIfAbsent(request.jobId, state) != null) {
       throw EngineException("DUPLICATE_JOB", "Job ${request.jobId} is already running.")
@@ -111,6 +140,7 @@ internal class PythonEngine(
 
     configureConcurrency(request.maxConcurrent)
     state.status = "queued"
+    DownloadForegroundService.start(context, request.jobId, request.title)
 
     executor.execute {
       runJob(state, request)
@@ -143,6 +173,13 @@ internal class PythonEngine(
 
       transition(state, "downloading", emitProgress = true)
 
+      if (request.wifiOnly && !isOnUnmeteredWifi()) {
+        throw EngineException(
+          "NETWORK_UNAVAILABLE",
+          "Wi-Fi is required by your settings.",
+        )
+      }
+
       val payload = JSONObject().apply {
         put("url", request.url)
         put("tempDir", tempDir.absolutePath)
@@ -152,6 +189,10 @@ internal class PythonEngine(
         } else {
           put("audioFormatId", request.audioFormatId)
         }
+        put("downloadSubtitles", request.downloadSubtitles)
+        put("includeChapters", request.includeChapters)
+        put("embedMetadata", request.embedMetadata)
+        put("embedThumbnail", request.embedThumbnail)
       }
 
       val data = try {
@@ -200,6 +241,7 @@ internal class PythonEngine(
         source = output,
         displayName = displayName,
         extension = extension,
+        downloadLocation = request.downloadLocation,
       )
 
       state.status = "completed"
@@ -228,6 +270,7 @@ internal class PythonEngine(
     } finally {
       runCatching { tempDir.deleteRecursively() }
       gate.release()
+      syncForegroundService()
     }
   }
 
@@ -289,12 +332,39 @@ internal class PythonEngine(
         eta = if (parsed.isNull("etaSeconds")) null else parsed.optDouble("etaSeconds"),
       ),
     )
+
+    val now = System.currentTimeMillis()
+    if (now - state.lastNotifiedAt >= 500L) {
+      state.lastNotifiedAt = now
+      val total = state.totalBytes
+      val percent = if (total != null && total > 0.0) {
+        ((state.downloadedBytes / total) * 100.0).toInt().coerceIn(0, 100)
+      } else {
+        null
+      }
+      DownloadForegroundService.update(
+        context = context,
+        activeCount = activeJobCount(),
+        jobId = state.id,
+        title = state.title,
+        progress = percent,
+        status = "downloading",
+      )
+    }
   }
 
   private fun transition(state: JobState, status: String, emitProgress: Boolean) {
     state.status = status
     if (emitProgress) {
       emit("onProgress", progressMap(state, status, speed = null, eta = null))
+      DownloadForegroundService.update(
+        context = context,
+        activeCount = activeJobCount(),
+        jobId = state.id,
+        title = state.title,
+        progress = null,
+        status = status,
+      )
     }
   }
 
@@ -394,7 +464,7 @@ internal class PythonEngine(
     val desired = limit.coerceIn(1, 3)
     val delta = desired - configuredConcurrency
     if (delta > 0) gate.release(delta)
-    if (delta < 0) gate.reducePermits(-delta)
+    if (delta < 0) gate.shrink(-delta)
     configuredConcurrency = desired
   }
 
@@ -407,17 +477,43 @@ internal class PythonEngine(
   }
 
   private fun validate(request: Request) {
+  private fun validate(request: Request) {
     if (request.jobId.isBlank()) throw EngineException("UNKNOWN", "Missing job id.")
     if (request.url.isBlank()) throw EngineException("INVALID_URL", "Missing URL.")
-    if (request.videoFormatId.isBlank()) {
-      throw EngineException("EXTRACT_FAILED", "Missing video format id.")
+    if (request.videoFormatId.isNullOrBlank() && request.audioFormatId.isNullOrBlank()) {
+      throw EngineException("EXTRACT_FAILED", "Missing format id.")
     }
-    if (request.container !in setOf("mp4", "mkv")) {
+    if (request.container !in setOf("mp4", "mkv", "m4a")) {
       throw EngineException("UNKNOWN", "Unsupported container ${request.container}.")
     }
   }
+  private fun isOnUnmeteredWifi(): Boolean {
+    val cm = context.getSystemService(ConnectivityManager::class.java) ?: return false
+    val network = cm.activeNetwork ?: return false
+    val caps = cm.getNetworkCapabilities(network) ?: return false
+    return caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ||
+      caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)
+  }
+
+  private fun activeJobCount(): Int =
+    jobs.values.count { it.status !in setOf("completed", "failed", "cancelled") }
+
+  private fun syncForegroundService() {
+    if (activeJobCount() == 0) {
+      DownloadForegroundService.stop(context)
+    }
+  }
+
+  private fun cancelAllActive() {
+    jobs.values
+      .filter { it.status !in setOf("completed", "failed", "cancelled") }
+      .forEach { it.control.cancel() }
+  }
 
   fun shutdown() {
+    DownloadForegroundService.cancelHandler = null
+    DownloadForegroundService.timeoutHandler = null
+    DownloadForegroundService.stop(context)
     executor.shutdownNow()
     jobs.clear()
   }

@@ -1,4 +1,4 @@
-import type {
+﻿import type {
   DownloadFinished,
   DownloadProgress,
   ExtractedVideo,
@@ -7,7 +7,7 @@ import type {
 
 /**
  * The contract the download manager programs against. The real implementation
- * lives in `native/index.ts`; tests inject a fake. Types only — nothing here
+ * lives in `native/index.ts`; tests inject a fake. Types only â€” nothing here
  * touches the native runtime.
  */
 
@@ -21,13 +21,21 @@ export interface StartRequest {
   jobId: string;
   url: string;
   /** Extraction-scoped tokens from the immediately preceding `extract`. */
-  videoFormatId: string;
+  videoFormatId: string | null;
   audioFormatId: string | null;
-  container: 'mp4' | 'mkv';
+  container: 'mp4' | 'mkv' | 'm4a';
+  audioFormat?: 'm4a' | 'mp3' | 'opus';
+  /** Relative MediaStore folder, e.g. Movies/Grabber. */
+  downloadLocation?: string;
   /** Used for the temporary file name only; sanitised natively. */
   title: string;
   /** Enforced by the Kotlin executor. */
   maxConcurrent: number;
+  wifiOnly?: boolean;
+  downloadSubtitles?: boolean;
+  includeChapters?: boolean;
+  embedMetadata?: boolean;
+  embedThumbnail?: boolean;
 }
 
 export type PortEvent =
@@ -50,3 +58,7 @@ export interface DownloaderPort {
   deleteVideo(fileUri: string): Promise<boolean>;
   subscribe(listener: (event: PortEvent) => void): () => void;
 }
+
+
+
+

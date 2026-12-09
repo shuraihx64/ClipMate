@@ -1,4 +1,5 @@
-import { DownloadManager } from '@/features/downloader/download-manager';
+﻿import { DownloadManager } from '@/features/downloader/download-manager';
+import { notifyDownloadFinished } from '@/features/downloader/notifications';
 import { nativePort } from '@/features/downloader/native';
 import * as jobsRepository from '@/lib/database/repositories/download-jobs';
 import { useDownloadStore } from '@/stores/download-store';
@@ -19,6 +20,18 @@ export function getDownloadManager(): DownloadManager {
       port: nativePort,
       store: jobsRepository,
       maxConcurrent: () => useSettingsStore.getState().maxConcurrentDownloads,
+      downloadOptions: () => {
+        const state = useSettingsStore.getState();
+        return {
+          wifiOnly: state.wifiOnly,
+          downloadSubtitles: state.downloadSubtitles,
+          includeChapters: state.includeChapters,
+          embedMetadata: state.embedMetadata,
+          embedThumbnail: state.embedThumbnail,
+          audioFormat: state.audioFormat,
+          downloadLocation: state.downloadLocation,
+        };
+      },
     });
 
     manager.subscribeProgress((progress) => {
@@ -30,9 +43,16 @@ export function getDownloadManager(): DownloadManager {
       if (job.status === 'completed' || job.status === 'failed' || job.status === 'cancelled') {
         store.forget(job.id);
       }
+      if (job.status === 'completed' || job.status === 'failed') {
+        void notifyDownloadFinished(job);
+      }
       store.bumpRevision();
     });
   }
 
   return manager;
 }
+
+
+
+

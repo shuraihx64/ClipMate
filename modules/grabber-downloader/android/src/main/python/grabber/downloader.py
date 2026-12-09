@@ -1,6 +1,6 @@
-"""Stream download with progress hooks and cooperative cancellation.
+﻿"""Stream download with progress hooks and cooperative cancellation.
 
-Two streams are downloaded separately when the selection is a merge — yt-dlp is
+Two streams are downloaded separately when the selection is a merge â€” yt-dlp is
 told *not* to merge, because the FFmpeg CLI is not on the device. Kotlin remuxes
 the two files with FFmpegKit using `-c copy`.
 """
@@ -20,10 +20,14 @@ def download(request, control):
     temp_dir = request["tempDir"]
     os.makedirs(temp_dir, exist_ok=True)
 
-    video_path = _fetch(request, request["videoFormatId"], os.path.join(temp_dir, "video"), control)
+    video_format = request.get("videoFormatId")
+    audio_format = request.get("audioFormatId")
+
+    video_path = None
+    if video_format:
+        video_path = _fetch(request, video_format, os.path.join(temp_dir, "video"), control)
 
     audio_path = None
-    audio_format = request.get("audioFormatId")
     if audio_format:
         audio_path = _fetch(request, audio_format, os.path.join(temp_dir, "audio"), control)
 
@@ -70,6 +74,9 @@ def _fetch(request, format_id, base_path, control):
         "noprogress": True,
         "progress_hooks": [progress_hook],
         "cachedir": os.path.join(os.path.dirname(base_path), ".cache"),
+        "writesubtitles": bool(request.get("downloadSubtitles", False)),
+        "writeautomaticsub": False,
+        "addchapters": bool(request.get("includeChapters", True)),
     }
 
     with yt_dlp.YoutubeDL(options) as ydl:
@@ -116,3 +123,5 @@ def _float_or_none(value):
         return float(value)
     except (TypeError, ValueError):
         return None
+
+

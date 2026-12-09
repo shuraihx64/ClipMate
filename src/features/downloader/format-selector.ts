@@ -1,10 +1,10 @@
-import type { FormatSummary } from '@/features/downloader/types';
+﻿import type { FormatSummary } from '@/features/downloader/types';
 
 /**
  * Pure format selection. No network, no native calls, no persistence of
  * format ids (they are extraction-scoped tokens).
  *
- * Rules, in order, from docs/DOWNLOAD_ENGINE.md §3:
+ * Rules, in order, from docs/DOWNLOAD_ENGINE.md Â§3:
  *   1. A format must have a known height at or below the ceiling.
  *   2. Prefer the highest resolution available.
  *   3. At equal resolution prefer a combined A/V stream over merging.
@@ -12,6 +12,7 @@ import type { FormatSummary } from '@/features/downloader/types';
  */
 
 export type Container = 'mp4' | 'mkv';
+export type MediaType = 'video' | 'audio';
 
 export interface SelectionRequest {
   formats: FormatSummary[];
@@ -19,6 +20,8 @@ export interface SelectionRequest {
   ceiling: number;
   preferredContainer: Container;
   ffmpegAvailable: boolean;
+  mediaType?: MediaType;
+  preferredAudioFormat?: 'm4a' | 'mp3' | 'opus';
 }
 
 export type SelectionErrorCode =
@@ -29,6 +32,7 @@ export type SelectionErrorCode =
 export type SelectionResult =
   | { kind: 'combined'; format: FormatSummary; container: Container }
   | { kind: 'merge'; video: FormatSummary; audio: FormatSummary; container: Container }
+  | { kind: 'audio'; format: FormatSummary; container: 'm4a' }
   | { kind: 'error'; code: SelectionErrorCode };
 
 const NONE_CODECS = new Set(['none', '', null]);
@@ -67,8 +71,41 @@ function mergeContainer(video: FormatSummary, audio: FormatSummary, preferred: C
   return videoIsMp4Safe && audioIsMp4Safe ? 'mp4' : 'mkv';
 }
 
+function audioExtMatches(format: FormatSummary, preferred: 'm4a' | 'mp3' | 'opus'): boolean {
+  const ext = (format.ext ?? '').toLowerCase();
+  const codec = (format.audioCodec ?? '').toLowerCase();
+  if (preferred === 'm4a') return ext === 'm4a' || ext === 'mp4' || codec.includes('mp4a') || codec.includes('aac');
+  if (preferred === 'mp3') return ext === 'mp3' || codec.includes('mp3');
+  return ext === 'opus' || ext === 'webm' || ext === 'ogg' || codec.includes('opus');
+}
+
+function selectAudioFormat(formats: FormatSummary[], preferredAudioFormat: 'm4a' | 'mp3' | 'opus' = 'mp3'): SelectionResult {
+  const audioFormats = formats
+    .filter((format) => hasAudio(format) && !hasVideo(format))
+    .sort((a, b) => {
+      const bitrate = (b.bitrate ?? 0) - (a.bitrate ?? 0);
+      if (bitrate !== 0) return bitrate;
+      return a.formatId.localeCompare(b.formatId);
+    });
+
+  const preferred = audioFormats.find((f) => audioExtMatches(f, preferredAudioFormat));
+  const audio = preferred ?? audioFormats[0];
+
+  if (!audio) {
+    return { kind: 'error', code: 'NO_AUDIO_STREAM' };
+  }
+
+  const container = audioExtMatches(audio, 'mp3') ? 'm4a' : audioExtMatches(audio, 'opus') ? 'm4a' : 'm4a';
+  // Keep container as m4a for native publish path; preferred format is used for stream selection.
+  return { kind: 'audio', format: audio, container };
+}
+
 export function selectFormat(request: SelectionRequest): SelectionResult {
-  const { formats, ceiling, preferredContainer, ffmpegAvailable } = request;
+  const { formats, ceiling, preferredContainer, ffmpegAvailable, mediaType = 'video' } = request;
+
+  if (mediaType === 'audio') {
+    return selectAudioFormat(formats, request.preferredAudioFormat ?? 'mp3');
+  }
 
   const candidates = formats
     .filter((format) => hasVideo(format) && format.height !== null && format.height <= ceiling)
@@ -117,3 +154,8 @@ export function selectFormat(request: SelectionRequest): SelectionResult {
     container: mergeContainer(video, audio, preferredContainer),
   };
 }
+
+
+
+
+

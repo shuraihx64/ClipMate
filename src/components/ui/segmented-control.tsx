@@ -1,10 +1,12 @@
-import { Pressable, View } from 'react-native';
+﻿import { Pressable, View } from 'react-native';
 
 import { Text } from '@/components/ui/text';
+import { useResolvedTheme } from '@/lib/theme/use-resolved-theme';
 
 export interface SegmentedOption<T extends string> {
   value: T;
   label: string;
+  icon?: (selected: boolean) => React.ReactNode;
 }
 
 export interface SegmentedControlProps<T extends string> {
@@ -25,6 +27,8 @@ export function SegmentedControl<T extends string>({
   onChange,
   accessibilityLabel,
 }: SegmentedControlProps<T>) {
+  const { palette } = useResolvedTheme();
+
   return (
     <View
       accessibilityRole="radiogroup"
@@ -40,11 +44,11 @@ export function SegmentedControl<T extends string>({
             accessibilityState={{ selected }}
             accessibilityLabel={option.label}
             onPress={() => onChange(option.value)}
-            className={`min-h-[40px] flex-1 items-center justify-center rounded-[7px] px-2 ${
-              selected ? 'bg-surface' : 'bg-transparent'
-            }`}
+            style={selected ? { backgroundColor: `${palette.primary}1A` } : undefined}
+            className="min-h-[40px] flex-1 flex-row items-center justify-center gap-1.5 rounded-[7px] px-2"
           >
-            <Text variant="label" tone={selected ? 'default' : 'muted'} numberOfLines={1}>
+            {option.icon ? option.icon(selected) : null}
+            <Text variant="label" tone={selected ? 'primary' : 'muted'} numberOfLines={1}>
               {option.label}
             </Text>
           </Pressable>

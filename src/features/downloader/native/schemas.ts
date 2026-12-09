@@ -1,4 +1,4 @@
-import { z } from 'zod';
+﻿import { z } from 'zod';
 
 import {
   DOWNLOAD_ERROR_CODES,
@@ -11,7 +11,7 @@ import {
 
 /**
  * Every payload crossing the Kotlin bridge is parsed here before it reaches
- * app state (RULES.md §5.3). Objects are strict: an unexpected field is a
+ * app state (RULES.md Â§5.3). Objects are strict: an unexpected field is a
  * contract mismatch, not something to silently drop.
  */
 
@@ -45,7 +45,7 @@ export const videoMetadataSchema = z
     durationSeconds: z.number().nonnegative().nullable(),
     thumbnailUrl: z.string().url().nullable(),
     webpageUrl: z.string().url(),
-    platform: z.enum(['facebook', 'tiktok']),
+    platform: z.string().min(1),
   })
   .strict();
 
@@ -122,3 +122,4 @@ export function parseFinished(payload: unknown): DownloadFinished {
 export function parseError(payload: unknown): DownloadError {
   return downloadErrorSchema.parse(payload);
 }
+

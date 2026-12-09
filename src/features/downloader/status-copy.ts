@@ -1,4 +1,4 @@
-import type { JobStatus } from '@/types/download';
+﻿import type { JobStatus } from '@/types/download';
 
 /** One place for the status vocabulary the cards render. */
 export function jobStatusLabel(status: JobStatus): string {
@@ -26,6 +26,18 @@ export function jobStatusLabel(status: JobStatus): string {
   }
 }
 
-export function platformLabel(platform: 'facebook' | 'tiktok'): string {
-  return platform === 'facebook' ? 'Facebook' : 'TikTok';
+export function platformLabel(platform: string): string {
+  const map: Record<string, string> = {
+    facebook: 'Facebook',
+    tiktok: 'TikTok',
+    youtube: 'YouTube',
+    instagram: 'Instagram',
+    x: 'X',
+    reddit: 'Reddit',
+  };
+  const key = (platform || '').toLowerCase();
+  if (map[key]) return map[key];
+  if (!key || key === 'web') return 'Web';
+  return key.charAt(0).toUpperCase() + key.slice(1);
 }
+

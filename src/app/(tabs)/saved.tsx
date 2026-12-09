@@ -1,4 +1,4 @@
-import { FolderDown } from 'lucide-react-native';
+﻿import { FolderDown } from 'lucide-react-native';
 import { FlatList, View } from 'react-native';
 
 import { AppHeader } from '@/components/layout/app-header';
@@ -21,11 +21,11 @@ export default function SavedScreen(): React.ReactElement {
       <FlatList
         data={library.videos}
         keyExtractor={(job) => job.id}
-        contentContainerStyle={{ paddingBottom: 32, gap: 12 }}
+        contentContainerStyle={{ paddingBottom: 32, gap: 12, flexGrow: 1 }}
         showsVerticalScrollIndicator={false}
         ListHeaderComponent={
           <View className="gap-3 pb-1">
-            <AppHeader title="Saved" subtitle="Videos on this device" />
+            <AppHeader title="Saved" />
             {library.error ? (
               <Text variant="caption" tone="danger">
                 {library.error}
@@ -34,7 +34,7 @@ export default function SavedScreen(): React.ReactElement {
             {library.totals.videos > 0 ? (
               <Text variant="caption" tone="muted">
                 {library.totals.videos} {library.totals.videos === 1 ? 'video' : 'videos'}
-                {totalLabel ? ` · ${totalLabel}` : ''} · Movies/Grabber
+                {totalLabel ? ` • ` : ''}
               </Text>
             ) : null}
           </View>
@@ -44,20 +44,25 @@ export default function SavedScreen(): React.ReactElement {
             job={item}
             onPlay={library.play}
             onShare={library.share}
+            onCopyUrl={library.copyUrl}
             onDelete={library.confirmDelete}
             onRemoveFromHistory={library.confirmRemoveFromHistory}
           />
         )}
         ListEmptyComponent={
-          library.loading ? undefined : (
-            <EmptyState
-              icon={<FolderDown size={24} color={palette.fgMuted} />}
-              title="Nothing saved yet"
-              description="Downloaded videos appear here and in your gallery under Movies/Grabber."
-            />
-          )
+          !library.loading ? (
+            <View className="flex-1 justify-center py-10">
+              <EmptyState
+                icon={<FolderDown size={24} color={palette.fgMuted} />}
+                title="Nothing saved yet"
+                description="Videos you save will show up here."
+              />
+            </View>
+          ) : undefined
         }
       />
     </Screen>
   );
 }
+
+

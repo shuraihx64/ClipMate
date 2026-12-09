@@ -1,4 +1,4 @@
-import { requireOptionalNativeModule } from 'expo-modules-core';
+﻿import { requireOptionalNativeModule } from 'expo-modules-core';
 
 import { mapNativeError } from '@/features/downloader/native/errors';
 import type {
@@ -20,7 +20,7 @@ import {
 
 /**
  * The only place the native downloader is touched. Screens, hooks and stores
- * import this module, never the native one (RULES.md §5.2).
+ * import this module, never the native one (RULES.md Â§5.2).
  *
  * The module is optional so a JS-only build still runs; when it is absent
  * `isEngineAvailable()` returns false and the UI says so instead of pretending
@@ -37,8 +37,10 @@ interface NativeDownloaderModule {
   cancel(jobId: string): Promise<void>;
   getJob(jobId: string): Promise<unknown>;
   deleteVideo(fileUri: string): Promise<unknown>;
+  consumeSharedUrl(): Promise<string | null>;
   addListener(eventName: 'onProgress', listener: (event: unknown) => void): { remove(): void };
   addListener(eventName: 'onFinished', listener: (event: unknown) => void): { remove(): void };
+  addListener(eventName: 'onSharedUrl', listener: (event: unknown) => void): { remove(): void };
 }
 
 const nativeModule = requireOptionalNativeModule<NativeDownloaderModule>('GrabberDownloader');
@@ -92,4 +94,34 @@ export async function probeEngine(): Promise<EngineInfo | null> {
   return nativePort ? nativePort.probe() : null;
 }
 
+export async function extractMedia(url: string) {
+  if (!nativePort) {
+    throw new Error('ENGINE_UNAVAILABLE');
+  }
+  return nativePort.extract(url);
+}
+
+export async function consumeSharedUrl(): Promise<string | null> {
+  if (!nativeModule) return null;
+  try {
+    return await nativeModule.consumeSharedUrl();
+  } catch {
+    return null;
+  }
+}
+
+export function subscribeSharedUrl(listener: (url: string) => void): () => void {
+  if (!nativeModule) return () => {};
+  const sub = nativeModule.addListener('onSharedUrl', (event: unknown) => {
+    if (event && typeof event === 'object' && 'url' in event) {
+      const url = (event as { url?: unknown }).url;
+      if (typeof url === 'string' && url.length > 0) {
+        listener(url);
+      }
+    }
+  });
+  return () => sub.remove();
+}
+
 export { mapNativeError as toDownloadError };
+

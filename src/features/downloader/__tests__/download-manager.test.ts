@@ -1,4 +1,4 @@
-import { DownloadManager, type JobStore } from '@/features/downloader/download-manager';
+﻿import { DownloadManager, type JobStore } from '@/features/downloader/download-manager';
 import type {
   DownloaderPort,
   EngineInfo,
@@ -249,15 +249,17 @@ describe('DownloadManager.start', () => {
     expect(store.jobs.size).toBe(0);
   });
 
-  it('rejects an unsupported host', async () => {
-    const { manager } = setup();
+  it('accepts other public https hosts (yt-dlp decides support)', async () => {
+    const { manager, port } = setup();
+    if (!port) throw new Error('expected fake port');
 
     const outcome = await manager.start({
       url: 'https://example.com/watch?v=1',
       ceiling: 1080,
       container: 'mp4',
     });
-    expect(outcome).toMatchObject({ ok: false, error: { code: 'UNSUPPORTED_URL' } });
+    expect(outcome).toMatchObject({ ok: true });
+    expect((port as any).requests).toHaveLength(1);
   });
 
   it('refuses to start without the native engine', async () => {
@@ -501,3 +503,5 @@ describe('DownloadManager.deleteVideo', () => {
     expect(store.jobs.has('job-1')).toBe(true);
   });
 });
+
+

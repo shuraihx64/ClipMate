@@ -1,4 +1,4 @@
-import { parseVideoUrl } from '@/features/downloader/url-validation';
+﻿import { parseVideoUrl } from '@/features/downloader/url-validation';
 
 describe('parseVideoUrl', () => {
   describe('accepts supported links', () => {
@@ -13,6 +13,12 @@ describe('parseVideoUrl', () => {
       ['https://m.tiktok.com/@creator/video/7300000000000000000', 'tiktok'],
       ['https://vm.tiktok.com/ZMabcdef/', 'tiktok'],
       ['https://vt.tiktok.com/ZSabcdef/', 'tiktok'],
+      ['https://www.youtube.com/watch?v=dQw4w9WgXcQ', 'youtube'],
+      ['https://youtu.be/dQw4w9WgXcQ', 'youtube'],
+      ['https://www.instagram.com/reel/abc123/', 'instagram'],
+      ['https://x.com/user/status/123', 'x'],
+      ['https://www.reddit.com/r/videos/comments/abc/title/', 'reddit'],
+      ['https://example.com/video/123', 'example'],
     ])('%s', (input, platform) => {
       const result = parseVideoUrl(input);
       expect(result.ok).toBe(true);
@@ -57,11 +63,8 @@ describe('parseVideoUrl', () => {
       ['https://user:pass@facebook.com/v/1', 'INVALID_URL'],
       ['https://facebook.com:8080/v/1', 'INVALID_URL'],
       ['https://facebook.com/v/1\nDROP TABLE', 'INVALID_URL'],
-      ['https://youtube.com/watch?v=1', 'UNSUPPORTED_URL'],
-      ['https://facebook.com.evil.example/v/1', 'UNSUPPORTED_URL'],
-      ['https://notfacebook.com/v/1', 'UNSUPPORTED_URL'],
-      ['https://fbtiktok.com/v/1', 'UNSUPPORTED_URL'],
-    ])('%s → %s', (input, code) => {
+      ['https://localhost/video/1', 'UNSUPPORTED_URL'],
+    ])('%s -> %s', (input, code) => {
       const result = parseVideoUrl(input);
       expect(result.ok).toBe(false);
       if (result.ok) return;
@@ -69,3 +72,4 @@ describe('parseVideoUrl', () => {
     });
   });
 });
+

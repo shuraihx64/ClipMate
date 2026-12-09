@@ -1,9 +1,11 @@
-"""Metadata extraction (no download) and format normalisation.
+﻿"""Metadata extraction (no download) and format normalisation.
 
 Output is plain JSON-serialisable data: Kotlin parses it and the TypeScript
 layer validates it with Zod. Format ids are extraction-scoped tokens and are
 never persisted.
 """
+
+from urllib.parse import urlparse
 
 import yt_dlp
 
@@ -52,9 +54,34 @@ def _metadata(info, fallback_url):
 
 def _platform(info, webpage):
     extractor = (info.get("extractor_key") or info.get("extractor") or "").lower()
-    if "facebook" in extractor or "facebook" in webpage.lower() or "fb.watch" in webpage.lower():
+    host = ""
+    try:
+        host = (urlparse(webpage).hostname or "").lower()
+    except Exception:
+        host = ""
+
+    if "facebook" in extractor or host.endswith("facebook.com") or host == "fb.watch":
         return "facebook"
-    return "tiktok"
+    if "tiktok" in extractor or host.endswith("tiktok.com"):
+        return "tiktok"
+    if "youtube" in extractor or host.endswith("youtube.com") or host == "youtu.be":
+        return "youtube"
+    if "instagram" in extractor or host.endswith("instagram.com"):
+        return "instagram"
+    if "twitter" in extractor or host.endswith("x.com") or host.endswith("twitter.com"):
+        return "x"
+    if "reddit" in extractor or host.endswith("reddit.com") or host == "redd.it":
+        return "reddit"
+
+    if host:
+        clean = host[4:] if host.startswith("www.") else host
+        parts = [p for p in clean.split(".") if p]
+        if len(parts) >= 2:
+            return parts[-2][:40]
+        if parts:
+            return parts[0][:40]
+
+    return (extractor.split(":")[0] or "web")[:40]
 
 
 def _formats(info):

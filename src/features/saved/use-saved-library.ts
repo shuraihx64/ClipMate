@@ -1,3 +1,4 @@
+﻿import * as Clipboard from 'expo-clipboard';
 import { useCallback, useState } from 'react';
 import { Alert } from 'react-native';
 
@@ -5,17 +6,12 @@ import { openVideo, shareVideo } from '@/features/saved/media-actions';
 import { useSavedVideos } from '@/features/saved/use-saved-videos';
 import type { DownloadJob } from '@/types/download';
 
-/**
- * Saved-tab behaviour: playback, sharing, and the two distinct destructive
- * actions from docs/DATABASE_SCHEMA.md §6 — delete the file, or remove only the
- * history row.
- */
-
 export interface SavedLibrary extends ReturnType<typeof useSavedVideos> {
   error: string | null;
   clearError: () => void;
   play: (job: DownloadJob) => void;
   share: (job: DownloadJob) => void;
+  copyUrl: (job: DownloadJob) => void;
   confirmDelete: (job: DownloadJob) => void;
   confirmRemoveFromHistory: (job: DownloadJob) => void;
 }
@@ -42,6 +38,12 @@ export function useSavedLibrary(): SavedLibrary {
     void shareVideo(job.fileUri, job.fileExtension).catch(() => {
       setError('Sharing is not available right now.');
     });
+  }, []);
+
+  const copyUrl = useCallback((job: DownloadJob): void => {
+    void Clipboard.setStringAsync(job.sourceUrl)
+      .then(() => setError(null))
+      .catch(() => setError('Could not copy the link.'));
   }, []);
 
   const confirmDelete = useCallback(
@@ -92,6 +94,7 @@ export function useSavedLibrary(): SavedLibrary {
     clearError: () => setError(null),
     play,
     share,
+    copyUrl,
     confirmDelete,
     confirmRemoveFromHistory,
   };

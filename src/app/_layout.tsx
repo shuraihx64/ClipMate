@@ -1,5 +1,12 @@
-import '@/global.css';
+﻿import '@/global.css';
 
+import {
+  Inter_400Regular,
+  Inter_500Medium,
+  Inter_600SemiBold,
+  Inter_700Bold,
+  useFonts,
+} from '@expo-google-fonts/inter';
 import { DarkTheme, DefaultTheme, Slot, ThemeProvider as NavigationThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
@@ -18,12 +25,18 @@ SplashScreen.preventAutoHideAsync().catch(() => {
 export default function RootLayout() {
   const { isDark } = useResolvedTheme();
   const bootstrap = useAppBootstrap();
+  const [fontsLoaded] = useFonts({
+    Inter_400Regular,
+    Inter_500Medium,
+    Inter_600SemiBold,
+    Inter_700Bold,
+  });
 
   useEffect(() => {
-    if (bootstrap.status === 'loading') return;
+    if (bootstrap.status === 'loading' || !fontsLoaded) return;
     // Settings and history are hydrated, so the first frame is already correct.
     SplashScreen.hideAsync().catch(() => undefined);
-  }, [bootstrap.status]);
+  }, [bootstrap.status, fontsLoaded]);
 
   return (
     <ThemeProvider>
@@ -38,7 +51,7 @@ export default function RootLayout() {
               {bootstrap.message}
             </Text>
           </View>
-        ) : bootstrap.status === 'ready' ? (
+        ) : bootstrap.status === 'ready' && fontsLoaded ? (
           <Slot />
         ) : (
           <View className="flex-1 bg-bg" />

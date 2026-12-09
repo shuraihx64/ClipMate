@@ -1,4 +1,4 @@
-import type {
+﻿import type {
   AppSettings,
   DownloadErrorCode,
   DownloadJob,
@@ -8,7 +8,7 @@ import type {
 } from '@/types/download';
 
 /**
- * Row ⇄ domain mapping. `snake_case` never leaves this folder (RULES.md §7.7).
+ * Row â‡„ domain mapping. `snake_case` never leaves this folder (RULES.md Â§7.7).
  */
 
 export interface DownloadJobRow {
@@ -44,8 +44,11 @@ export interface AppSettingsRow {
   id: number;
   theme: AppSettings['theme'];
   video_quality: QualityCeiling;
+  audio_quality?: AppSettings['audioQuality'];
+  audio_format?: AppSettings['audioFormat'];
   container_format: AppSettings['containerFormat'];
   download_subtitles: number;
+  include_chapters?: number;
   embed_metadata: number;
   embed_thumbnail: number;
   wifi_only: number;
@@ -118,8 +121,11 @@ export function mapSettingsRow(row: AppSettingsRow): AppSettings {
   return {
     theme: row.theme,
     videoQuality: row.video_quality,
+    audioQuality: (row.audio_quality ?? '128') as AppSettings['audioQuality'],
+    audioFormat: (row.audio_format ?? 'mp3') as AppSettings['audioFormat'],
     containerFormat: row.container_format,
     downloadSubtitles: row.download_subtitles === 1,
+    includeChapters: (row.include_chapters ?? 1) === 1,
     embedMetadata: row.embed_metadata === 1,
     embedThumbnail: row.embed_thumbnail === 1,
     wifiOnly: row.wifi_only === 1,
@@ -131,3 +137,7 @@ export function mapSettingsRow(row: AppSettingsRow): AppSettings {
     downloadLocation: row.download_location,
   };
 }
+
+
+
+

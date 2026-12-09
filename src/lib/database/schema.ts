@@ -1,5 +1,5 @@
-/**
- * Schema version 1, exactly as specified in docs/DATABASE_SCHEMA.md §2–§3.
+﻿/**
+ * Schema (fresh-install baseline) used by the database layer.
  * Shipped migrations are immutable: a fix is a new migration, never an edit.
  */
 
@@ -8,8 +8,7 @@ CREATE TABLE download_jobs (
   id                  TEXT PRIMARY KEY,
   source_url          TEXT NOT NULL,
   canonical_url       TEXT NOT NULL,
-  platform            TEXT NOT NULL
-                      CHECK (platform IN ('facebook','tiktok')),
+  platform            TEXT NOT NULL,
   video_id            TEXT,
 
   title               TEXT,
@@ -64,11 +63,16 @@ CREATE TABLE app_settings (
   id                       INTEGER PRIMARY KEY CHECK (id = 1),
   theme                    TEXT NOT NULL DEFAULT 'system'
                            CHECK (theme IN ('light','dark','amoled','system')),
-  video_quality            TEXT NOT NULL DEFAULT '1080'
+  video_quality            TEXT NOT NULL DEFAULT '480'
                            CHECK (video_quality IN ('best','2160','1440','1080','720','480','360')),
+  audio_quality            TEXT NOT NULL DEFAULT '128'
+                           CHECK (audio_quality IN ('best','320','192','128','64')),
+  audio_format             TEXT NOT NULL DEFAULT 'mp3'
+                           CHECK (audio_format IN ('m4a','mp3','opus')),
   container_format         TEXT NOT NULL DEFAULT 'mp4'
                            CHECK (container_format IN ('mp4','mkv','auto')),
   download_subtitles       INTEGER NOT NULL DEFAULT 0 CHECK (download_subtitles IN (0,1)),
+  include_chapters         INTEGER NOT NULL DEFAULT 1 CHECK (include_chapters IN (0,1)),
   embed_metadata           INTEGER NOT NULL DEFAULT 1 CHECK (embed_metadata IN (0,1)),
   embed_thumbnail          INTEGER NOT NULL DEFAULT 0 CHECK (embed_thumbnail IN (0,1)),
   wifi_only                INTEGER NOT NULL DEFAULT 0 CHECK (wifi_only IN (0,1)),
@@ -78,3 +82,5 @@ CREATE TABLE app_settings (
   created_at               INTEGER NOT NULL,
   updated_at               INTEGER NOT NULL
 )`.trim();
+
+

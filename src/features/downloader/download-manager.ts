@@ -1,5 +1,5 @@
-import { errorTitle, makeError } from '@/features/downloader/errors';
-import { selectFormat, type Container } from '@/features/downloader/format-selector';
+﻿import { errorTitle, makeError } from '@/features/downloader/errors';
+import { hasAudio, hasVideo, selectFormat, type Container, type MediaType } from '@/features/downloader/format-selector';
 import { heightFromQuality, isActiveStatus, qualityFromHeight } from '@/features/downloader/job';
 import type { JobPatch, NewJob } from '@/lib/database/repositories/download-jobs';
 import { mapNativeError } from '@/features/downloader/native/errors';
@@ -14,8 +14,8 @@ import type {
 } from '@/types/download';
 
 /**
- * Owns the download lifecycle described in docs/ARCHITECTURE.md §4:
- * validate → dedupe → persist → extract → select → start → mirror progress →
+ * Owns the download lifecycle described in docs/ARCHITECTURE.md Â§4:
+ * validate â†’ dedupe â†’ persist â†’ extract â†’ select â†’ start â†’ mirror progress â†’
  * persist the terminal state.
  *
  * The port and the store are injected, so every rule below is testable without
@@ -37,6 +37,8 @@ export interface StartDownloadInput {
   /** Pixels; the ceiling is never exceeded. */
   ceiling: number;
   container: Container;
+  mediaType?: MediaType;
+  formatId?: string;
 }
 
 export type StartOutcome = { ok: true; jobId: string } | { ok: false; error: DownloadError };
@@ -46,11 +48,20 @@ export interface DownloadManagerDeps {
   store: JobStore;
   now?: () => number;
   createId?: () => string;
-  /** Persisted progress cadence. Docs: ≤ 1 Hz. */
+  /** Persisted progress cadence. Docs: â‰¤ 1 Hz. */
   persistIntervalMs?: number;
-  /** Live UI cadence. Docs: ≤ 4 Hz. */
+  /** Live UI cadence. Docs: â‰¤ 4 Hz. */
   emitIntervalMs?: number;
   maxConcurrent?: () => number;
+  downloadOptions?: () => {
+    wifiOnly: boolean;
+    downloadSubtitles: boolean;
+    includeChapters?: boolean;
+    embedMetadata: boolean;
+    embedThumbnail: boolean;
+    audioFormat?: 'm4a' | 'mp3' | 'opus';
+    downloadLocation?: string;
+  };
 }
 
 const DEFAULT_PERSIST_MS = 1000;
@@ -64,6 +75,15 @@ export class DownloadManager {
   private readonly persistIntervalMs: number;
   private readonly emitIntervalMs: number;
   private readonly maxConcurrent: () => number;
+  private readonly downloadOptions: () => {
+    wifiOnly: boolean;
+    downloadSubtitles: boolean;
+    includeChapters?: boolean;
+    embedMetadata: boolean;
+    embedThumbnail: boolean;
+    audioFormat?: 'm4a' | 'mp3' | 'opus';
+    downloadLocation?: string;
+  };
 
   private readonly progressListeners = new Set<(progress: DownloadProgress) => void>();
   private readonly jobListeners = new Set<(job: DownloadJob) => void>();
@@ -80,6 +100,17 @@ export class DownloadManager {
     this.persistIntervalMs = deps.persistIntervalMs ?? DEFAULT_PERSIST_MS;
     this.emitIntervalMs = deps.emitIntervalMs ?? DEFAULT_EMIT_MS;
     this.maxConcurrent = deps.maxConcurrent ?? (() => 1);
+    this.downloadOptions =
+      deps.downloadOptions ??
+      (() => ({
+        wifiOnly: false,
+        downloadSubtitles: false,
+        includeChapters: true,
+        embedMetadata: true,
+        embedThumbnail: false,
+        audioFormat: 'mp3' as const,
+        downloadLocation: 'Movies/Grabber',
+      }));
   }
 
   /** Subscribes to native events. Idempotent; call once at boot. */
@@ -144,7 +175,7 @@ export class DownloadManager {
         canonicalUrl: parsed.canonicalUrl,
         platform: parsed.platform,
         targetQuality: qualityFromHeight(input.ceiling),
-        containerFormat: input.container,
+        containerFormat: input.mediaType === 'audio' ? 'auto' : input.container,
         createdAt,
       });
     } catch (cause) {
@@ -181,12 +212,45 @@ export class DownloadManager {
 
     const ffmpegAvailable = await this.hasFfmpeg();
 
-    const selection = selectFormat({
+    let selection = selectFormat({
       formats: extraction.formats,
       ceiling: input.ceiling,
       preferredContainer: input.container,
       ffmpegAvailable,
+      mediaType: input.mediaType ?? 'video',
+      preferredAudioFormat: this.downloadOptions().audioFormat,
     });
+
+    if (input.formatId) {
+      const picked = extraction.formats.find((format) => format.formatId === input.formatId);
+      if (picked) {
+        if ((input.mediaType ?? 'video') === 'audio') {
+          if (hasAudio(picked)) {
+            selection = { kind: 'audio', format: picked, container: 'm4a' };
+          }
+        } else if (hasVideo(picked) && hasAudio(picked)) {
+          selection = {
+            kind: 'combined',
+            format: picked,
+            container: picked.ext === 'mkv' ? 'mkv' : 'mp4',
+          };
+        } else if (hasVideo(picked)) {
+          const audio = extraction.formats
+            .filter((format) => hasAudio(format) && !hasVideo(format))
+            .sort((a, b) => (b.bitrate ?? 0) - (a.bitrate ?? 0))[0];
+          if (audio) {
+            selection = ffmpegAvailable
+              ? {
+                  kind: 'merge',
+                  video: picked,
+                  audio,
+                  container: input.container === 'mkv' ? 'mkv' : 'mp4',
+                }
+              : { kind: 'error', code: 'MERGE_UNAVAILABLE' };
+          }
+        }
+      }
+    }
 
     if (selection.kind === 'error') {
       return this.failJob(jobId, makeError(selection.code, `Format selection: ${selection.code}.`));
@@ -204,26 +268,43 @@ export class DownloadManager {
         status: 'downloading',
         progress: 0,
         downloadedBytes: 0,
-        actualResolution: selection.kind === 'combined'
-          ? resolutionOf(selection.format.height, selection.format.width)
-          : resolutionOf(selection.video.height, selection.video.width),
-        actualCodec: selection.kind === 'combined'
-          ? codecPairOf(selection.format)
-          : codecPairOf(selection.video, selection.audio),
+        actualResolution:
+          selection.kind === 'audio'
+            ? null
+            : selection.kind === 'combined'
+              ? resolutionOf(selection.format.height, selection.format.width)
+              : resolutionOf(selection.video.height, selection.video.width),
+        actualCodec:
+          selection.kind === 'audio'
+            ? 'audio:'
+            : selection.kind === 'combined'
+              ? codecPairOf(selection.format)
+              : codecPairOf(selection.video, selection.audio),
       },
       this.now(),
     );
 
     try {
+      const options = this.downloadOptions();
       await port.start({
         jobId,
         url,
         videoFormatId:
-          selection.kind === 'combined' ? selection.format.formatId : selection.video.formatId,
-        audioFormatId: selection.kind === 'merge' ? selection.audio.formatId : null,
+          selection.kind === 'merge'
+            ? selection.video.formatId
+            : selection.kind === 'combined'
+              ? selection.format.formatId
+              : null,
+        audioFormatId:
+          selection.kind === 'merge'
+            ? selection.audio.formatId
+            : selection.kind === 'audio'
+              ? selection.format.formatId
+              : null,
         container: selection.container,
         title: metadata.title,
         maxConcurrent: this.maxConcurrent(),
+        ...options,
       });
     } catch (cause) {
       return this.failJob(jobId, mapNativeError(cause));
@@ -255,15 +336,17 @@ export class DownloadManager {
       return { ok: false, error: makeError('DUPLICATE_JOB', 'The job is still running.') };
     }
 
+    const isAudio = job.actualCodec?.startsWith('audio:') ?? false;
     return this.start({
       url: job.sourceUrl,
-      ceiling: heightFromQuality(job.targetQuality) ?? 2160,
-      container: job.containerFormat === 'auto' ? 'mp4' : job.containerFormat,
+      ceiling: heightFromQuality(job.targetQuality) ?? 99999,
+      container: job.containerFormat === 'mkv' ? 'mkv' : 'mp4',
+      mediaType: isAudio ? 'audio' : 'video',
     });
   }
 
   /**
-   * Cold-start reconciliation (docs/ARCHITECTURE.md §7). Anything the native
+   * Cold-start reconciliation (docs/ARCHITECTURE.md Â§7). Anything the native
    * worker no longer owns becomes `FAILED(INTERRUPTED)` rather than a stale row
    * that looks like it is still downloading.
    */
@@ -296,7 +379,7 @@ export class DownloadManager {
   /**
    * Deletes the published file through MediaStore and only then the row, so a
    * failure never leaves a row pointing at nothing
-   * (docs/DATABASE_SCHEMA.md §6).
+   * (docs/DATABASE_SCHEMA.md Â§6).
    */
   async deleteVideo(job: DownloadJob): Promise<void> {
     if (!job.fileUri) {
@@ -438,3 +521,21 @@ function codecPairOf(
   const audioCodec = audio.audioCodec;
   return audioCodec ? `${videoCodec}+${audioCodec}` : videoCodec;
 }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

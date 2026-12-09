@@ -1,6 +1,7 @@
-package com.grabber.downloader
+﻿package com.grabber.downloader
 
 import android.content.Context
+import android.content.Intent
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 
@@ -15,10 +16,24 @@ class GrabberDownloaderModule : Module() {
   override fun definition() = ModuleDefinition {
     Name("GrabberDownloader")
 
-    Events("onProgress", "onFinished")
+    Events("onProgress", "onFinished", "onSharedUrl")
 
     OnCreate {
       engine = PythonEngine(requireContext()) { name, body -> sendEvent(name, body) }
+    }
+
+    OnNewIntent { intent ->
+      extractSharedText(intent)?.let { shared ->
+        sendEvent("onSharedUrl", mapOf("url" to shared))
+      }
+    }
+
+    AsyncFunction("consumeSharedUrl") {
+      val activity = appContext.currentActivity ?: return@AsyncFunction null
+      val intent = activity.intent ?: return@AsyncFunction null
+      val shared = extractSharedText(intent) ?: return@AsyncFunction null
+      intent.removeExtra(Intent.EXTRA_TEXT)
+      shared
     }
 
     AsyncFunction("probe") {
@@ -61,11 +76,17 @@ class GrabberDownloaderModule : Module() {
 
     val jobId = text("jobId").orEmpty()
     val url = text("url").orEmpty()
-    val videoFormatId = text("videoFormatId").orEmpty()
+    val videoFormatId = text("videoFormatId")?.takeIf { it.isNotEmpty() }
     val audioFormatId = text("audioFormatId")?.takeIf { it.isNotEmpty() }
     val container = text("container") ?: "mp4"
+    val downloadLocation = text("downloadLocation")?.takeIf { it.isNotEmpty() } ?: "Movies/Grabber"
     val title = text("title").orEmpty().ifBlank { "Grabber video" }
     val maxConcurrent = (raw["maxConcurrent"] as? Number)?.toInt() ?: 1
+    val wifiOnly = (raw["wifiOnly"] as? Boolean) ?: false
+    val downloadSubtitles = (raw["downloadSubtitles"] as? Boolean) ?: false
+    val includeChapters = (raw["includeChapters"] as? Boolean) ?: true
+    val embedMetadata = (raw["embedMetadata"] as? Boolean) ?: true
+    val embedThumbnail = (raw["embedThumbnail"] as? Boolean) ?: false
 
     return Request(
       jobId = jobId,
@@ -73,8 +94,25 @@ class GrabberDownloaderModule : Module() {
       videoFormatId = videoFormatId,
       audioFormatId = audioFormatId,
       container = container,
+      downloadLocation = downloadLocation,
       title = title,
       maxConcurrent = maxConcurrent,
+      wifiOnly = wifiOnly,
+      downloadSubtitles = downloadSubtitles,
+      includeChapters = includeChapters,
+      embedMetadata = embedMetadata,
+      embedThumbnail = embedThumbnail,
     )
   }
+
+  private fun extractSharedText(intent: Intent): String? {
+    if (intent.action != Intent.ACTION_SEND) return null
+    val raw = intent.getStringExtra(Intent.EXTRA_TEXT)?.trim()?.takeIf { it.isNotEmpty() }
+      ?: return null
+    val urlMatch = Regex("""https?://\S+""").find(raw)
+    return urlMatch?.value ?: raw
+  }
 }
+
+
+

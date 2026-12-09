@@ -1,4 +1,4 @@
-package com.grabber.downloader
+﻿package com.grabber.downloader
 
 import android.content.ContentValues
 import android.content.Context
@@ -45,6 +45,12 @@ internal object MediaPublisher {
     "webm" -> "video/webm"
     "3gp" -> "video/3gpp"
     "mov" -> "video/quicktime"
+    "m4a" -> "audio/mp4"
+    "mp3" -> "audio/mpeg"
+    "opus" -> "audio/ogg"
+    "ogg" -> "audio/ogg"
+    "aac" -> "audio/aac"
+    "wav" -> "audio/wav"
     else -> "video/mp4"
   }
 
@@ -54,16 +60,23 @@ internal object MediaPublisher {
     source: File,
     displayName: String,
     extension: String,
+    downloadLocation: String = "Movies/Grabber",
   ): Published {
     val resolver = context.contentResolver
-    val collection = MediaStore.Video.Media.EXTERNAL_CONTENT_URI
     val mime = mimeFor(extension)
+    val isAudio = mime.startsWith("audio/")
+    val collection = if (isAudio) {
+      MediaStore.Audio.Media.EXTERNAL_CONTENT_URI
+    } else {
+      MediaStore.Video.Media.EXTERNAL_CONTENT_URI
+    }
+    val relativePath = downloadLocation.ifBlank { if (isAudio) "Music/Grabber" else "Movies/Grabber" }
 
     val values = ContentValues().apply {
-      put(MediaStore.Video.Media.DISPLAY_NAME, displayName)
-      put(MediaStore.Video.Media.MIME_TYPE, mime)
-      put(MediaStore.Video.Media.RELATIVE_PATH, RELATIVE_PATH)
-      put(MediaStore.Video.Media.IS_PENDING, 1)
+      put(MediaStore.MediaColumns.DISPLAY_NAME, displayName)
+      put(MediaStore.MediaColumns.MIME_TYPE, mime)
+      put(MediaStore.MediaColumns.RELATIVE_PATH, relativePath)
+      put(MediaStore.MediaColumns.IS_PENDING, 1)
     }
 
     val uri: Uri = try {
@@ -170,3 +183,5 @@ internal object MediaPublisher {
     return cleaned.ifBlank { "Grabber video" }
   }
 }
+
+

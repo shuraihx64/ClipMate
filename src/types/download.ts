@@ -1,10 +1,10 @@
-/**
+﻿/**
  * Cross-layer vocabulary for downloads. This is the leaf of the dependency
  * graph: `lib`, `stores`, `features` and `components` may all import it, and it
  * imports nothing from them.
  *
  * Values crossing the native boundary are string literal unions (never enums),
- * so Kotlin and TypeScript agree on the wire format (RULES.md §1.6).
+ * so Kotlin and TypeScript agree on the wire format (RULES.md Â§1.6).
  */
 
 export const DOWNLOAD_ERROR_CODES = [
@@ -52,11 +52,12 @@ export const JOB_STATUSES = [
 
 export type JobStatus = (typeof JOB_STATUSES)[number];
 
-export type Platform = 'facebook' | 'tiktok';
+export type Platform = string;
 
 export type QualityCeiling = 'best' | '2160' | '1440' | '1080' | '720' | '480' | '360';
 
 export type ContainerFormat = 'mp4' | 'mkv' | 'auto';
+export type MediaType = 'video' | 'audio';
 
 export interface VideoMetadata {
   /** Extractor id when known; informational only. */
@@ -118,7 +119,7 @@ export interface DownloadFinished {
   error: DownloadError | null;
 }
 
-/** Durable row shape. Produced by `src/lib/database` only (RULES.md §7.7). */
+/** Durable row shape. Produced by `src/lib/database` only (RULES.md Â§7.7). */
 export interface DownloadJob {
   id: string;
   sourceUrl: string;
@@ -157,14 +158,26 @@ export interface DownloadJob {
 }
 
 /** Settings mirror of the single `app_settings` row. */
+export type AudioQuality = 'best' | '320' | '192' | '128' | '64';
+export type AudioFormat = 'm4a' | 'mp3' | 'opus';
+
 export interface AppSettings {
   theme: 'light' | 'dark' | 'amoled' | 'system';
   videoQuality: QualityCeiling;
+  audioQuality: AudioQuality;
+  audioFormat: AudioFormat;
   containerFormat: ContainerFormat;
   downloadSubtitles: boolean;
+  includeChapters: boolean;
   embedMetadata: boolean;
   embedThumbnail: boolean;
   wifiOnly: boolean;
   maxConcurrentDownloads: 1 | 2 | 3;
   downloadLocation: string;
 }
+
+
+
+
+
+

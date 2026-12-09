@@ -1,4 +1,4 @@
-import type { DownloadError, DownloadErrorCode } from '@/features/downloader/types';
+﻿import type { DownloadError, DownloadErrorCode } from '@/features/downloader/types';
 
 /**
  * User-facing copy for every error code. Nothing here interpolates upstream
@@ -6,7 +6,7 @@ import type { DownloadError, DownloadErrorCode } from '@/features/downloader/typ
  */
 const COPY: Record<DownloadErrorCode, { title: string; retryable: boolean }> = {
   INVALID_URL: { title: 'That does not look like a valid link.', retryable: false },
-  UNSUPPORTED_URL: { title: 'Only public Facebook and TikTok videos are supported.', retryable: false },
+  UNSUPPORTED_URL: { title: 'That link is not supported or is not a public media URL.', retryable: false },
   DUPLICATE_JOB: { title: 'That video is already in your downloads.', retryable: false },
   EXTRACT_FAILED: { title: 'Could not read this video. Try again in a moment.', retryable: true },
   VIDEO_UNAVAILABLE: { title: 'This video is no longer available.', retryable: false },
@@ -33,3 +33,4 @@ export function makeError(code: DownloadErrorCode, message: string): DownloadErr
 export function errorTitle(code: DownloadErrorCode): string {
   return COPY[code].title;
 }
+
