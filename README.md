@@ -16,24 +16,26 @@ No account. No backend. No telemetry. Nothing you paste leaves the device.
 
 ## Status
 
-**Phase 1 complete — repository and engineering foundation.**
-The application is not built yet. Work proceeds phase by phase; each phase lands on `develop` and is
-tagged on `main` only when verified.
+**Phases 3-6 implemented in code; the native build and device proof are still outstanding.**
+The interface, theme system, URL validation, format selection, SQLite layer, download manager and
+Saved library are built and tested. The Kotlin/Chaquopy module is written but has not been compiled
+or run on a device, so the app still reports the engine as unavailable instead of faking progress.
 
 | Phase | Scope | State |
 |---|---|---|
 | 1 | Repository, documentation, agent skills | ✅ done |
-| 2 | Native yt-dlp + FFmpeg proof of concept on a physical ARM64 device | ⬜ next |
-| 3 | Expo application scaffold, router, NativeWind, design tokens | ⬜ |
-| 4 | Home / Saved / Settings UI and themes | ⬜ |
-| 5 | SQLite migrations, repositories, Zustand integration | ⬜ |
-| 6 | Downloader integration, format selection, progress, cancel | ⬜ |
-| 7 | Background execution, notifications, MediaStore | ⬜ |
+| 2 | Native yt-dlp + FFmpeg proof of concept on a physical ARM64 device | ⏸ blocked — no device attached and the local native build fails on Windows long paths |
+| 3 | Expo application scaffold, router, NativeWind, design tokens | ✅ done |
+| 4 | Home / Saved / Settings UI and themes | ✅ done — Activity and Saved are wired to real rows |
+| 5 | SQLite migrations, repositories, Zustand integration | ✅ done — schema v1, boot gate, settings mirror |
+| 6 | Downloader integration, format selection, progress, cancel | 🟡 manager and native module written; unbuilt and unproven on device |
+| 7 | Background execution, notifications, MediaStore | 🟡 MediaStore publication/deletion done; background work and notifications pending |
 | 8 | Test matrix, profiling, recovery hardening | ⬜ |
 | 9 | Icon, splash, signing, APK/AAB release | ⬜ |
 
-Phase 2 is deliberately first among the build phases: embedded yt-dlp is the highest-risk part of
-the product, so it is proven before the interface is built around it.
+Phase 2 remains the gate for anything downloader-related. A download only counts as done when it has
+been observed on a physical ARM64 device; the Home notice stays until `probe()` returns versions.
+Recorded as ADR-012 and ADR-015.
 
 ---
 
@@ -67,8 +69,8 @@ Rationale and verified constraints: [`docs/TECH_STACK.md`](docs/TECH_STACK.md) a
 | Tool | Version | Notes |
 |---|---|---|
 | Node.js | 22 LTS or newer | `node -v` |
-| JDK | **17 or 21** | Gradle/AGP reject JDK 26 — pin via `JAVA_HOME` or `org.gradle.java.home` |
-| Android SDK | API 36 platform + build-tools | `ANDROID_HOME` must point at it |
+| JDK | **17 or 21** | Gradle/AGP reject JDK 26 — pin with `org.gradle.java.home` in the user-level `~/.gradle/gradle.properties` |
+| Android SDK | API 37 platform + build-tools | `ANDROID_HOME` must point at it; Gradle installs missing pieces |
 | NDK | 27.x | Required by the native module and FFmpeg artifacts |
 | Device | Physical ARM64, USB debugging | Emulators are not accepted for downloader or release verification |
 
@@ -77,7 +79,7 @@ Rationale and verified constraints: [`docs/TECH_STACK.md`](docs/TECH_STACK.md) a
 ## Development
 
 ```bash
-npm install                   # after Phase 3
+npm install
 npx expo run:android          # development build (Expo Go is not supported)
 npm run lint && npm run typecheck && npm test
 
