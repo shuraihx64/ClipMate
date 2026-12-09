@@ -1,0 +1,92 @@
+import { Image } from 'expo-image';
+import { Film, Play, Share2, Trash2, X } from 'lucide-react-native';
+import { View } from 'react-native';
+
+import { Button, IconButton } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Text } from '@/components/ui/text';
+import { platformLabel } from '@/features/downloader/status-copy';
+import { useResolvedTheme } from '@/lib/theme/use-resolved-theme';
+import { formatBytes, formatDuration } from '@/lib/utils/format';
+import type { DownloadJob } from '@/types/download';
+
+export interface SavedVideoCardProps {
+  job: DownloadJob;
+  onPlay: (job: DownloadJob) => void;
+  onShare: (job: DownloadJob) => void;
+  onDelete: (job: DownloadJob) => void;
+  onRemoveFromHistory: (job: DownloadJob) => void;
+}
+
+/** One completed download in the Saved tab. */
+export function SavedVideoCard({
+  job,
+  onPlay,
+  onShare,
+  onDelete,
+  onRemoveFromHistory,
+}: SavedVideoCardProps): React.ReactElement {
+  const { palette } = useResolvedTheme();
+
+  const meta = [
+    platformLabel(job.platform),
+    job.actualResolution,
+    formatDuration(job.durationSeconds),
+    formatBytes(job.fileSize),
+  ].filter((part): part is string => Boolean(part));
+
+  return (
+    <Card className="gap-3">
+      <View className="flex-row gap-3">
+        <View className="h-16 w-16 items-center justify-center overflow-hidden rounded-thumb bg-surface-alt">
+          {job.thumbnailUrl ? (
+            <Image
+              source={{ uri: job.thumbnailUrl }}
+              style={{ width: '100%', height: '100%' }}
+              contentFit="cover"
+              accessibilityIgnoresInvertColors
+              transition={150}
+            />
+          ) : (
+            <Film size={22} color={palette.fgMuted} />
+          )}
+        </View>
+
+        <View className="flex-1 gap-1">
+          <Text variant="body" className="font-medium" numberOfLines={2}>
+            {job.displayName ?? job.title ?? 'Untitled video'}
+          </Text>
+          <Text variant="caption" tone="muted">
+            {meta.join(' · ')}
+          </Text>
+        </View>
+      </View>
+
+      <View className="flex-row items-center justify-between">
+        <Button
+          label="Play"
+          size="sm"
+          icon={<Play size={16} color={palette.onPrimary} />}
+          onPress={() => onPlay(job)}
+        />
+        <View className="flex-row items-center">
+          <IconButton
+            accessibilityLabel="Share video"
+            onPress={() => onShare(job)}
+            icon={<Share2 size={20} color={palette.fg} />}
+          />
+          <IconButton
+            accessibilityLabel="Remove from history"
+            onPress={() => onRemoveFromHistory(job)}
+            icon={<X size={20} color={palette.fg} />}
+          />
+          <IconButton
+            accessibilityLabel="Delete video from device"
+            onPress={() => onDelete(job)}
+            icon={<Trash2 size={20} color={palette.danger} />}
+          />
+        </View>
+      </View>
+    </Card>
+  );
+}
