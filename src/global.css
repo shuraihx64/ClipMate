@@ -1,0 +1,23 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/*
+ * Fallback values only. The active palette is applied at runtime by
+ * src/lib/theme/theme-provider.tsx through NativeWind's variants(), so
+ * AMOLED can be a first-class mode rather than a dark variant.
+ */
+:root {
+  --color-bg: #f8fafc;
+  --color-surface: #ffffff;
+  --color-surface-alt: #f1f5f9;
+  --color-line: #e2e8f0;
+  --color-fg: #0f172a;
+  --color-fg-muted: #64748b;
+  --color-primary: #f97316;
+  --color-primary-pressed: #ea580c;
+  --color-on-primary: #ffffff;
+  --color-success: #10b981;
+  --color-warning: #f59e0b;
+  --color-danger: #ef4444;
+}
