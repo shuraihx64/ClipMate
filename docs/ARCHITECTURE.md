@@ -1,7 +1,8 @@
 # Architecture
 
-**Status:** design agreed in Phase 1. Native engine details are **planned** until Phase 2 proves
-them; anything unproven is marked as such rather than described as working.
+**Status:** design agreed in Phase 1; the TypeScript layers and the native module are implemented,
+but the engine has not been compiled or proven on a device. Unproven behaviour is marked as such
+rather than described as working.
 
 ---
 
@@ -45,27 +46,27 @@ Grabber is a local-first Android app in four layers. Dependencies point inward o
 The Expo module exposes a small, fixed API. No Python objects, no eval, no arbitrary commands.
 
 ```ts
-// src/features/downloader/native/grabber-downloader.ts  (planned)
-type ExtractResult = { metadata: VideoMetadata; formats: FormatSummary[] };
-type StartResult   = { jobId: string; accepted: true };
-
-probe(): Promise<{ ytdlpVersion: string; ffmpegVersion: string | null; pythonVersion: string }>;
-extract(url: string): Promise<ExtractResult>;
-start(request: StartRequest): Promise<StartResult>;
-cancel(jobId: string): Promise<void>;
-getJob(jobId: string): Promise<NativeJobState | null>;
-subscribe(listener: (event: NativeDownloadEvent) => void): () => void;
+// src/features/downloader/native/port.ts
+export interface DownloaderPort {
+  probe(): Promise<EngineInfo>;
+  extract(url: string): Promise<ExtractedVideo>;
+  start(request: StartRequest): Promise<{ jobId: string }>;
+  cancel(jobId: string): Promise<void>;
+  getJob(jobId: string): Promise<NativeJobSnapshot | null>;
+  deleteVideo(fileUri: string): Promise<boolean>;
+  subscribe(listener: (event: PortEvent) => void): () => void;
+}
 ```
 
 Rules:
 
 - Every payload is parsed by a Zod schema before it enters app state. A schema mismatch is an error,
   never a silent field drop.
-- Events are `{ jobId, status, downloadedBytes, totalBytes, speedBps, etaSeconds, stage }` with
-  nullable numerics — yt-dlp does not always know totals, and null must survive to the UI.
-- Failures are `{ code, message, retryable }`. Codes are shared constants, generated once and
-  copied to Kotlin as the same strings.
-- Native work runs on a background thread/executor. JS never blocks on a download call.
+- Events are `{ jobId, status, downloadedBytes, totalBytes, speedBytesPerSecond, etaSeconds }` with
+  nullable numerics, plus a single terminal `onFinished` payload.
+- Failures are `{ code, message, retryable }`. Codes are the same string literals in
+  `src/types/download.ts`, Python's `errors.py` and Kotlin's error map.
+- Native work runs on a Kotlin worker pool. JS never blocks on a download call.
 
 Detail: `docs/ANDROID_INTEGRATION.md` and `docs/DOWNLOAD_ENGINE.md`.
 
@@ -124,16 +125,20 @@ by the native side so it keeps updating when the activity is gone.
 
 ## 7. Recovery on start
 
+Boot order, as implemented in `src/hooks/use-app-bootstrap.ts`:
+
 1. Open SQLite, run migrations, enable WAL and foreign keys.
-2. Read every non-terminal job (`QUEUED`…`FINALIZING`).
-3. Ask the native module which jobs it still owns (`getJob`).
-4. Three outcomes:
-   - worker alive and progressing → adopt its events, keep status;
-   - temp file usable and resume supported → resume;
-   - neither → `FAILED(INTERRUPTED)` with copy that says the download was interrupted and offers
-     Retry.
-5. Delete orphans (temp files with no job, `COMPLETED` rows whose file is gone → flag as missing).
-6. Only then render Home. A stale percentage is never shown as an active download.
+2. Read the single settings row and hydrate the settings/theme mirrors.
+3. Read every non-terminal job (`queued`…`finalizing`).
+4. Ask the native module which jobs it still owns (`getJob`).
+5. Two outcomes are implemented:
+   - worker still owns the job → adopt its status and its events;
+   - no worker (process died, app updated) → `failed` + `INTERRUPTED`, with copy that offers Retry.
+6. Only then render the app. A stale percentage is never shown as an active download.
+
+Resume from a `.part` file is not implemented; the native module deletes temp files when a job ends.
+Orphan temp files are therefore bounded by that cleanup, and a `COMPLETED` row whose URI no longer
+resolves surfaces through the Saved screen's play/delete actions rather than a silent failure.
 
 ## 8. Error model
 

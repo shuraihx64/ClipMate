@@ -1,0 +1,440 @@
+import { errorTitle, makeError } from '@/features/downloader/errors';
+import { selectFormat, type Container } from '@/features/downloader/format-selector';
+import { heightFromQuality, isActiveStatus, qualityFromHeight } from '@/features/downloader/job';
+import type { JobPatch, NewJob } from '@/lib/database/repositories/download-jobs';
+import { mapNativeError } from '@/features/downloader/native/errors';
+import type { DownloaderPort } from '@/features/downloader/native/port';
+import { parseVideoUrl } from '@/features/downloader/url-validation';
+import { createJobId } from '@/lib/utils/id';
+import type {
+  DownloadError,
+  DownloadErrorCode,
+  DownloadJob,
+  DownloadProgress,
+} from '@/types/download';
+
+/**
+ * Owns the download lifecycle described in docs/ARCHITECTURE.md §4:
+ * validate → dedupe → persist → extract → select → start → mirror progress →
+ * persist the terminal state.
+ *
+ * The port and the store are injected, so every rule below is testable without
+ * a device or a database. There is no mock path: a failure is written to the
+ * row and returned to the caller as a typed error.
+ */
+
+export interface JobStore {
+  insertJob(input: NewJob): Promise<DownloadJob>;
+  findActiveByCanonical(canonicalUrl: string): Promise<DownloadJob | null>;
+  findById(id: string): Promise<DownloadJob | null>;
+  updateJob(id: string, patch: JobPatch, updatedAt: number): Promise<void>;
+  listActive(): Promise<DownloadJob[]>;
+  deleteJob(id: string): Promise<void>;
+}
+
+export interface StartDownloadInput {
+  url: string;
+  /** Pixels; the ceiling is never exceeded. */
+  ceiling: number;
+  container: Container;
+}
+
+export type StartOutcome = { ok: true; jobId: string } | { ok: false; error: DownloadError };
+
+export interface DownloadManagerDeps {
+  port: DownloaderPort | null;
+  store: JobStore;
+  now?: () => number;
+  createId?: () => string;
+  /** Persisted progress cadence. Docs: ≤ 1 Hz. */
+  persistIntervalMs?: number;
+  /** Live UI cadence. Docs: ≤ 4 Hz. */
+  emitIntervalMs?: number;
+  maxConcurrent?: () => number;
+}
+
+const DEFAULT_PERSIST_MS = 1000;
+const DEFAULT_EMIT_MS = 250;
+
+export class DownloadManager {
+  private readonly port: DownloaderPort | null;
+  private readonly store: JobStore;
+  private readonly now: () => number;
+  private readonly createId: () => string;
+  private readonly persistIntervalMs: number;
+  private readonly emitIntervalMs: number;
+  private readonly maxConcurrent: () => number;
+
+  private readonly progressListeners = new Set<(progress: DownloadProgress) => void>();
+  private readonly jobListeners = new Set<(job: DownloadJob) => void>();
+  private readonly lastPersistedAt = new Map<string, number>();
+  private readonly lastEmittedAt = new Map<string, number>();
+  private unsubscribePort: (() => void) | null = null;
+  private ffmpegAvailability: Promise<boolean> | null = null;
+
+  constructor(deps: DownloadManagerDeps) {
+    this.port = deps.port;
+    this.store = deps.store;
+    this.now = deps.now ?? (() => Date.now());
+    this.createId = deps.createId ?? createJobId;
+    this.persistIntervalMs = deps.persistIntervalMs ?? DEFAULT_PERSIST_MS;
+    this.emitIntervalMs = deps.emitIntervalMs ?? DEFAULT_EMIT_MS;
+    this.maxConcurrent = deps.maxConcurrent ?? (() => 1);
+  }
+
+  /** Subscribes to native events. Idempotent; call once at boot. */
+  attach(): void {
+    if (this.unsubscribePort || !this.port) return;
+    this.unsubscribePort = this.port.subscribe((event) => {
+      if (event.type === 'progress') {
+        void this.handleProgress(event.progress);
+      } else {
+        void this.handleFinished(event.finished.jobId, event.finished);
+      }
+    });
+  }
+
+  detach(): void {
+    this.unsubscribePort?.();
+    this.unsubscribePort = null;
+  }
+
+  subscribeProgress(listener: (progress: DownloadProgress) => void): () => void {
+    this.progressListeners.add(listener);
+    return () => {
+      this.progressListeners.delete(listener);
+    };
+  }
+
+  subscribeJobs(listener: (job: DownloadJob) => void): () => void {
+    this.jobListeners.add(listener);
+    return () => {
+      this.jobListeners.delete(listener);
+    };
+  }
+
+  async start(input: StartDownloadInput): Promise<StartOutcome> {
+    const parsed = parseVideoUrl(input.url);
+    if (!parsed.ok) {
+      return { ok: false, error: makeError(parsed.code, 'URL rejected before enqueue.') };
+    }
+
+    if (!this.port) {
+      return {
+        ok: false,
+        error: makeError('ENGINE_UNAVAILABLE', 'GrabberDownloader is not present in this build.'),
+      };
+    }
+
+    const duplicate = await this.store.findActiveByCanonical(parsed.canonicalUrl);
+    if (duplicate) {
+      return {
+        ok: false,
+        error: makeError('DUPLICATE_JOB', `Active job ${duplicate.id} already covers this video.`),
+      };
+    }
+
+    const createdAt = this.now();
+    const jobId = this.createId();
+
+    try {
+      await this.store.insertJob({
+        id: jobId,
+        sourceUrl: parsed.url,
+        canonicalUrl: parsed.canonicalUrl,
+        platform: parsed.platform,
+        targetQuality: qualityFromHeight(input.ceiling),
+        containerFormat: input.container,
+        createdAt,
+      });
+    } catch (cause) {
+      // The partial unique index is the last line of defence against a
+      // double-tap race; map it to the same user-facing outcome.
+      const code: DownloadErrorCode = 'DUPLICATE_JOB';
+      return {
+        ok: false,
+        error: makeError(code, cause instanceof Error ? cause.message : 'Insert failed.'),
+      };
+    }
+
+    return this.proceed(jobId, parsed.url, input);
+  }
+
+  private async proceed(
+    jobId: string,
+    url: string,
+    input: StartDownloadInput,
+  ): Promise<StartOutcome> {
+    const port = this.port;
+    if (!port) {
+      return this.failJob(jobId, makeError('ENGINE_UNAVAILABLE', 'Engine disappeared mid-start.'));
+    }
+
+    await this.store.updateJob(jobId, { status: 'extracting' }, this.now());
+
+    let extraction;
+    try {
+      extraction = await port.extract(url);
+    } catch (cause) {
+      return this.failJob(jobId, mapNativeError(cause));
+    }
+
+    const ffmpegAvailable = await this.hasFfmpeg();
+
+    const selection = selectFormat({
+      formats: extraction.formats,
+      ceiling: input.ceiling,
+      preferredContainer: input.container,
+      ffmpegAvailable,
+    });
+
+    if (selection.kind === 'error') {
+      return this.failJob(jobId, makeError(selection.code, `Format selection: ${selection.code}.`));
+    }
+
+    const { metadata } = extraction;
+    await this.store.updateJob(
+      jobId,
+      {
+        videoId: metadata.id,
+        title: metadata.title,
+        uploader: metadata.uploader,
+        durationSeconds: metadata.durationSeconds,
+        thumbnailUrl: metadata.thumbnailUrl,
+        status: 'downloading',
+        progress: 0,
+        downloadedBytes: 0,
+        actualResolution: selection.kind === 'combined'
+          ? resolutionOf(selection.format.height, selection.format.width)
+          : resolutionOf(selection.video.height, selection.video.width),
+        actualCodec: selection.kind === 'combined'
+          ? codecPairOf(selection.format)
+          : codecPairOf(selection.video, selection.audio),
+      },
+      this.now(),
+    );
+
+    try {
+      await port.start({
+        jobId,
+        url,
+        videoFormatId:
+          selection.kind === 'combined' ? selection.format.formatId : selection.video.formatId,
+        audioFormatId: selection.kind === 'merge' ? selection.audio.formatId : null,
+        container: selection.container,
+        title: metadata.title,
+        maxConcurrent: this.maxConcurrent(),
+      });
+    } catch (cause) {
+      return this.failJob(jobId, mapNativeError(cause));
+    }
+
+    void this.emitJob(jobId);
+    return { ok: true, jobId };
+  }
+
+  async cancel(jobId: string): Promise<void> {
+    if (this.port) {
+      try {
+        await this.port.cancel(jobId);
+      } catch {
+        // The worker may already be gone; the row is still ours to close.
+      }
+    }
+    await this.store.updateJob(jobId, { status: 'cancelled', progress: 0 }, this.now());
+    this.lastPersistedAt.delete(jobId);
+    void this.emitJob(jobId);
+  }
+
+  async retry(jobId: string): Promise<StartOutcome> {
+    const job = await this.store.findById(jobId);
+    if (!job) {
+      return { ok: false, error: makeError('UNKNOWN', 'Job to retry no longer exists.') };
+    }
+    if (isActiveStatus(job.status)) {
+      return { ok: false, error: makeError('DUPLICATE_JOB', 'The job is still running.') };
+    }
+
+    return this.start({
+      url: job.sourceUrl,
+      ceiling: heightFromQuality(job.targetQuality) ?? 2160,
+      container: job.containerFormat === 'auto' ? 'mp4' : job.containerFormat,
+    });
+  }
+
+  /**
+   * Cold-start reconciliation (docs/ARCHITECTURE.md §7). Anything the native
+   * worker no longer owns becomes `FAILED(INTERRUPTED)` rather than a stale row
+   * that looks like it is still downloading.
+   */
+  async reconcile(): Promise<void> {
+    const active = await this.store.listActive();
+    for (const job of active) {
+      const snapshot = this.port ? await this.port.getJob(job.id).catch(() => null) : null;
+
+      if (!snapshot) {
+        await this.store.updateJob(
+          job.id,
+          {
+            status: 'failed',
+            errorCode: 'INTERRUPTED',
+            errorMessage: errorTitle('INTERRUPTED'),
+          },
+          this.now(),
+        );
+        void this.emitJob(job.id);
+        continue;
+      }
+
+      if (snapshot.status !== job.status) {
+        await this.store.updateJob(job.id, { status: snapshot.status }, this.now());
+        void this.emitJob(job.id);
+      }
+    }
+  }
+
+  /**
+   * Deletes the published file through MediaStore and only then the row, so a
+   * failure never leaves a row pointing at nothing
+   * (docs/DATABASE_SCHEMA.md §6).
+   */
+  async deleteVideo(job: DownloadJob): Promise<void> {
+    if (!job.fileUri) {
+      throw new Error('This video has no published file to delete.');
+    }
+    if (!this.port) {
+      throw new Error('The download engine is not installed in this build.');
+    }
+
+    const deleted = await this.port.deleteVideo(job.fileUri);
+    if (!deleted) {
+      throw new Error('The video is no longer in your gallery.');
+    }
+    await this.store.deleteJob(job.id);
+    void this.emitJob(job.id);
+  }
+
+  private async handleProgress(progress: DownloadProgress): Promise<void> {
+    const now = this.now();
+
+    const lastEmit = this.lastEmittedAt.get(progress.jobId) ?? 0;
+    if (now - lastEmit >= this.emitIntervalMs) {
+      this.lastEmittedAt.set(progress.jobId, now);
+      for (const listener of this.progressListeners) listener(progress);
+    }
+
+    const lastPersist = this.lastPersistedAt.get(progress.jobId) ?? 0;
+    const total = progress.totalBytes;
+    const percent =
+      total && total > 0
+        ? Math.min(100, Math.floor((progress.downloadedBytes / total) * 100))
+        : progress.downloadedBytes > 0
+          ? undefined
+          : 0;
+
+    if (now - lastPersist >= this.persistIntervalMs) {
+      this.lastPersistedAt.set(progress.jobId, now);
+      const patch: JobPatch = {
+        status: progress.status,
+        downloadedBytes: progress.downloadedBytes,
+      };
+      if (percent !== undefined) patch.progress = percent;
+      await this.store.updateJob(progress.jobId, patch, now);
+    }
+  }
+
+  private async handleFinished(
+    jobId: string,
+    finished: {
+      outcome: 'completed' | 'failed' | 'cancelled';
+      file: {
+        fileUri: string;
+        displayName: string;
+        fileSize: number;
+        fileExtension: string;
+        resolution: string | null;
+        codec: string | null;
+      } | null;
+      error: DownloadError | null;
+    },
+  ): Promise<void> {
+    const now = this.now();
+
+    if (finished.outcome === 'completed' && finished.file) {
+      await this.store.updateJob(
+        jobId,
+        {
+          status: 'completed',
+          progress: 100,
+          fileUri: finished.file.fileUri,
+          displayName: finished.file.displayName,
+          fileSize: finished.file.fileSize,
+          fileExtension: finished.file.fileExtension,
+          actualResolution: finished.file.resolution,
+          actualCodec: finished.file.codec,
+          completedAt: now,
+          errorCode: null,
+          errorMessage: null,
+        },
+        now,
+      );
+    } else if (finished.outcome === 'failed') {
+      const error = finished.error ?? makeError('UNKNOWN', 'Worker reported failure without a code.');
+      await this.store.updateJob(
+        jobId,
+        { status: 'failed', errorCode: error.code, errorMessage: errorTitle(error.code) },
+        now,
+      );
+    } else {
+      await this.store.updateJob(jobId, { status: 'cancelled' }, now);
+    }
+
+    this.lastPersistedAt.delete(jobId);
+    this.lastEmittedAt.delete(jobId);
+    void this.emitJob(jobId);
+  }
+
+  private async failJob(jobId: string, error: DownloadError): Promise<StartOutcome> {
+    await this.store.updateJob(
+      jobId,
+      { status: 'failed', errorCode: error.code, errorMessage: errorTitle(error.code) },
+      this.now(),
+    );
+    void this.emitJob(jobId);
+    return { ok: false, error };
+  }
+
+  private async emitJob(jobId: string): Promise<void> {
+    if (this.jobListeners.size === 0) return;
+    const job = await this.store.findById(jobId);
+    if (!job) return;
+    for (const listener of this.jobListeners) listener(job);
+  }
+
+  private hasFfmpeg(): Promise<boolean> {
+    if (!this.port) return Promise.resolve(false);
+    if (!this.ffmpegAvailability) {
+      this.ffmpegAvailability = this.port
+        .probe()
+        .then((info) => info.ffmpegVersion !== null)
+        .catch(() => false);
+    }
+    return this.ffmpegAvailability;
+  }
+}
+
+function resolutionOf(height: number | null, width: number | null): string | null {
+  if (height === null || width === null) return null;
+  return `${width}x${height}`;
+}
+
+function codecPairOf(
+  video: { videoCodec: string | null },
+  audio?: { audioCodec: string | null },
+): string | null {
+  const videoCodec = video.videoCodec;
+  if (!videoCodec) return null;
+  if (!audio) return videoCodec;
+  const audioCodec = audio.audioCodec;
+  return audioCodec ? `${videoCodec}+${audioCodec}` : videoCodec;
+}
