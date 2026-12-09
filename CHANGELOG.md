@@ -33,13 +33,21 @@ phase milestone is tagged on `main`.
 - Local Expo module `modules/grabber-downloader`: Chaquopy 17.2 with Python 3.14 and pinned
   `yt-dlp==2026.12.6`, FFmpegKit `-c copy` remux, MediaStore publication to `Movies/Grabber` and
   typed `onProgress`/`onFinished` events validated by strict Zod schemas.
-- Home shows a real Activity list with progress, speed, ETA, cancel/retry/dismiss; Saved lists
-  completed videos with play, share, delete-from-device and remove-from-history; Settings writes
-  through SQLite with optimistic mirroring and a visible revert on failure.
+- Home shows a real Activity list with progress, speed, ETA, cancel/retry/dismiss, plus Android
+  Share-to-Grabber (`ACTION_SEND`) intake; Saved lists completed videos with search, platform
+  filter, sort, play, share, copy source URL, delete-from-device and remove-from-history; Settings
+  writes through SQLite with optimistic mirroring and a visible revert on failure (theme, quality
+  ceiling, container, simultaneous downloads, Wi-Fi only, subtitles, metadata, thumbnail, storage
+  cleanup, and open-source licences).
+- `licences/THIRD_PARTY_NOTICES.md` and `/licences` screen documenting Python, Chaquopy, yt-dlp,
+  FFmpegKit, and JS dependencies.
 - Boot gate that opens/migrates the database, hydrates settings and reconciles jobs before the first
   frame, so a stale percentage can never look active.
-- 110 Jest tests covering URL intake, format selection, the manager lifecycle against a fake port and
-  store, row mapping, status helpers, native payload schemas and formatting.
+- `DownloadForegroundService` (`foregroundServiceType="dataSync"`) with `downloads` channel
+  notifications (live progress, Cancel and Open app actions), `onTimeout` handling, and
+  first-download-intent `POST_NOTIFICATIONS` permission request.
+- 113 Jest tests covering URL intake, format selection, the manager lifecycle against a fake port and
+  store, row mapping, status helpers, native payload schemas, saved filtering/sorting and formatting.
 
 ### Changed
 

@@ -5,6 +5,8 @@ import { Text } from '@/components/ui/text';
 export interface SettingRowProps {
   title: string;
   description?: string;
+  /** Leading icon rendered to the left of the label. */
+  icon?: React.ReactNode;
   /** Right-hand control (switch, chevron, value chip). */
   accessory?: React.ReactNode;
   onPress?: () => void;
@@ -17,6 +19,7 @@ export interface SettingRowProps {
 export function SettingRow({
   title,
   description,
+  icon,
   accessory,
   onPress,
   divider = false,
@@ -24,6 +27,7 @@ export function SettingRow({
 }: SettingRowProps) {
   const content = (
     <>
+      {icon ? <View className="items-center justify-center">{icon}</View> : null}
       <View className="flex-1 gap-1">
         <Text variant="body" className="font-medium">
           {title}

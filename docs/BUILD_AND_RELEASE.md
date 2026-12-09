@@ -160,6 +160,8 @@ measured decision (ADR-007).
 | MediaStore insert fails | bad MIME/relative path, or pending flag misuse | check `RELATIVE_PATH`, MIME, `IS_PENDING` |
 | Download dies when backgrounded | foreground/job misconfiguration | verify FGS type declaration and notification |
 | Release works, debug fails (or vice versa) | ProGuard/R8 stripping bridge classes | keep rules for the Expo module and Chaquopy |
+| `installDebugPythonRequirements` fails with `PermissionError ... Access is denied` | antivirus holding the freshly unpacked wheel on Windows | re-run the build; it is transient and succeeds on the second attempt |
+| Home still shows the engine notice after adding the module | the installed APK predates the module (Expo Go always does) | rebuild and reinstall: `npx expo run:android` |
 
 ## 11. Rollback
 
