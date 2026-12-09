@@ -14,29 +14,34 @@ export interface EngineStatusResult {
 
 /** Probes the native engine. */
 export function useEngineStatus(): EngineStatusResult {
-  const available = isEngineAvailable();
-  const [result, setResult] = useState<EngineStatusResult>(() =>
-    available
-      ? { status: 'checking', info: null, reason: null, refresh: async () => {} }
-      : { status: 'unavailable', info: null, reason: 'not-in-build', refresh: async () => {} },
-  );
+  const [status, setStatus] = useState<EngineStatus>(isEngineAvailable() ? 'checking' : 'unavailable');
+  const [info, setInfo] = useState<EngineInfo | null>(null);
+  const [reason, setReason] = useState<EngineUnavailableReason | null>(isEngineAvailable() ? null : 'not-in-build');
 
   const refresh = useCallback(async () => {
     if (!isEngineAvailable()) {
-      setResult({ status: 'unavailable', info: null, reason: 'not-in-build', refresh: async () => {} });
+      setStatus('unavailable');
+      setInfo(null);
+      setReason('not-in-build');
       return;
     }
-    setResult((prev) => ({ ...prev, status: 'checking' }));
+    setStatus('checking');
     try {
-      const info = await probeEngine();
-      setResult(
-        info
-          ? { status: 'ready', info, reason: null, refresh: async () => {} }
-          : { status: 'unavailable', info: null, reason: 'start-failed', refresh: async () => {} },
-      );
+      const next = await probeEngine();
+      if (next) {
+        setStatus('ready');
+        setInfo(next);
+        setReason(null);
+      } else {
+        setStatus('unavailable');
+        setInfo(null);
+        setReason('start-failed');
+      }
     } catch (cause: unknown) {
       if (__DEV__) console.warn('[grabber] engine probe failed', cause);
-      setResult({ status: 'unavailable', info: null, reason: 'start-failed', refresh: async () => {} });
+      setStatus('unavailable');
+      setInfo(null);
+      setReason('start-failed');
     }
   }, []);
 
@@ -44,5 +49,5 @@ export function useEngineStatus(): EngineStatusResult {
     void refresh();
   }, [refresh]);
 
-  return { ...result, refresh };
+  return { status, info, reason, refresh };
 }

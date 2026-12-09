@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+﻿import { useCallback, useEffect, useRef, useState } from 'react';
 
 import {
   deleteJob,
@@ -12,7 +12,7 @@ import type { DownloadJob } from '@/types/download';
 /**
  * Saved library: completed rows, newest first, plus storage totals.
  * Deleting the video (file + row) goes through the engine; deleting the row
- * alone is a separate action (docs/DATABASE_SCHEMA.md §6).
+ * alone is a separate action (docs/DATABASE_SCHEMA.md Â§6).
  */
 
 export interface SavedVideosResult {
@@ -20,7 +20,7 @@ export interface SavedVideosResult {
   totals: { videos: number; bytes: number };
   loading: boolean;
   reload: () => Promise<void>;
-  /** Removes the row only — the file stays in the gallery. */
+  /** Removes the row only â€” the file stays in the gallery. */
   removeFromHistory: (id: string) => Promise<void>;
   /** Deletes through MediaStore, then the row. Throws on engine failure. */
   deleteVideo: (job: DownloadJob) => Promise<void>;
@@ -51,7 +51,8 @@ export function useSavedVideos(): SavedVideosResult {
   }, []);
 
   useEffect(() => {
-    void reload();
+    const t = setTimeout(() => { void reload(); }, 120);
+    return () => clearTimeout(t);
   }, [reload, revision]);
 
   const removeFromHistory = useCallback(
@@ -75,3 +76,4 @@ export function useSavedVideos(): SavedVideosResult {
 
   return { videos, totals, loading, reload, removeFromHistory, deleteVideo };
 }
+

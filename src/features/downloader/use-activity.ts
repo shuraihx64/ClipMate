@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+﻿import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { deleteJob, listActivity } from '@/lib/database/repositories/download-jobs';
 import { useDownloadStore } from '@/stores/download-store';
@@ -41,7 +41,8 @@ export function useActivity(limit = 20): ActivityResult {
   }, [limit]);
 
   useEffect(() => {
-    void reload();
+    const t = setTimeout(() => { void reload(); }, 120);
+    return () => clearTimeout(t);
   }, [reload, revision]);
 
   const dismiss = useCallback(
@@ -55,3 +56,4 @@ export function useActivity(limit = 20): ActivityResult {
 
   return { jobs, loading, reload, dismiss };
 }
+

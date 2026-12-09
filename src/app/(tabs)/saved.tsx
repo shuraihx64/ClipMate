@@ -1,4 +1,5 @@
 ﻿import { FolderDown } from 'lucide-react-native';
+import { useCallback } from 'react';
 import { FlatList, View } from 'react-native';
 
 import { AppHeader } from '@/components/layout/app-header';
@@ -9,12 +10,23 @@ import { Text } from '@/components/ui/text';
 import { useSavedLibrary } from '@/features/saved/use-saved-library';
 import { useResolvedTheme } from '@/lib/theme/use-resolved-theme';
 import { formatBytes } from '@/lib/utils/format';
+import type { DownloadJob } from '@/types/download';
 
 export default function SavedScreen(): React.ReactElement {
   const { palette } = useResolvedTheme();
   const library = useSavedLibrary();
 
   const totalLabel = formatBytes(library.totals.bytes);
+  const renderItem = useCallback(({ item }: { item: DownloadJob }) => (
+    <SavedVideoCard
+      job={item}
+      onPlay={library.play}
+      onShare={library.share}
+      onCopyUrl={library.copyUrl}
+      onDelete={library.confirmDelete}
+      onRemoveFromHistory={library.confirmRemoveFromHistory}
+    />
+  ), [library.play, library.share, library.copyUrl, library.confirmDelete, library.confirmRemoveFromHistory]);
 
   return (
     <Screen>
@@ -23,6 +35,10 @@ export default function SavedScreen(): React.ReactElement {
         keyExtractor={(job) => job.id}
         contentContainerStyle={{ paddingBottom: 32, gap: 12, flexGrow: 1 }}
         showsVerticalScrollIndicator={false}
+        initialNumToRender={8}
+        maxToRenderPerBatch={6}
+        windowSize={7}
+        removeClippedSubviews
         ListHeaderComponent={
           <View className="gap-3 pb-1">
             <AppHeader title="Saved" />
@@ -34,21 +50,12 @@ export default function SavedScreen(): React.ReactElement {
             {library.totals.videos > 0 ? (
               <Text variant="caption" tone="muted">
                 {library.totals.videos} {library.totals.videos === 1 ? 'video' : 'videos'}
-                {totalLabel ? ` • ` : ''}
+                {totalLabel ? ` • ${totalLabel}` : ''}
               </Text>
             ) : null}
           </View>
         }
-        renderItem={({ item }) => (
-          <SavedVideoCard
-            job={item}
-            onPlay={library.play}
-            onShare={library.share}
-            onCopyUrl={library.copyUrl}
-            onDelete={library.confirmDelete}
-            onRemoveFromHistory={library.confirmRemoveFromHistory}
-          />
-        )}
+        renderItem={renderItem}
         ListEmptyComponent={
           !library.loading ? (
             <View className="flex-1 justify-center py-10">
@@ -64,5 +71,3 @@ export default function SavedScreen(): React.ReactElement {
     </Screen>
   );
 }
-
-

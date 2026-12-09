@@ -66,7 +66,7 @@ export function useSavedLibrary(): SavedLibrary {
         ],
       );
     },
-    [library],
+    [library.deleteVideo],
   );
 
   const confirmRemoveFromHistory = useCallback(
@@ -85,7 +85,7 @@ export function useSavedLibrary(): SavedLibrary {
         },
       ]);
     },
-    [library],
+    [library.removeFromHistory],
   );
 
   return {
@@ -99,3 +99,4 @@ export function useSavedLibrary(): SavedLibrary {
     confirmRemoveFromHistory,
   };
 }
+

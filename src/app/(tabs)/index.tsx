@@ -1,4 +1,5 @@
-import { Activity } from 'lucide-react-native';
+﻿import { Activity } from 'lucide-react-native';
+import { useCallback, useMemo } from 'react';
 import { FlatList, View } from 'react-native';
 
 import { JobRow } from '@/components/downloads/job-row';
@@ -13,14 +14,21 @@ import { useActivity } from '@/features/downloader/use-activity';
 import { useDownloadAction } from '@/hooks/use-download-action';
 import { useEngineStatus } from '@/hooks/use-engine-status';
 import { useResolvedTheme } from '@/lib/theme/use-resolved-theme';
+import type { DownloadJob } from '@/types/download';
 
 export default function HomeScreen(): React.ReactElement {
   const { palette } = useResolvedTheme();
-  const { status } = useEngineStatus();
+  const { status, reason } = useEngineStatus();
   const { jobs, loading, dismiss } = useActivity();
   const { cancel, retry } = useDownloadAction();
 
-  const activeCount = jobs.filter((job) => isActiveStatus(job.status)).length;
+  const activeCount = useMemo(() => jobs.filter((job) => isActiveStatus(job.status)).length, [jobs]);
+  const handleCancel = useCallback((id: string) => { void cancel(id); }, [cancel]);
+  const handleRetry = useCallback((id: string) => { void retry(id); }, [retry]);
+  const handleDismiss = useCallback((id: string) => { void dismiss(id); }, [dismiss]);
+  const renderItem = useCallback(({ item }: { item: DownloadJob }) => (
+    <JobRow job={item} onCancel={handleCancel} onRetry={handleRetry} onDismiss={handleDismiss} />
+  ), [handleCancel, handleRetry, handleDismiss]);
 
   return (
     <Screen>
@@ -30,11 +38,15 @@ export default function HomeScreen(): React.ReactElement {
         contentContainerStyle={{ paddingBottom: 32, gap: 12 }}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
+        initialNumToRender={8}
+        maxToRenderPerBatch={6}
+        windowSize={7}
+        removeClippedSubviews
         ListHeaderComponent={
           <View className="gap-4">
             <AppHeader title="Grabber" subtitle="Paste a link. That's it." />
             <DownloadComposer />
-            {status === 'unavailable' ? <EngineNotice /> : null}
+            {status === 'unavailable' ? <EngineNotice reason={reason} /> : null}
             <View className="flex-row items-center justify-between pt-1">
               <Text variant="section">Activity</Text>
               <Text variant="caption" tone="muted">
@@ -47,14 +59,7 @@ export default function HomeScreen(): React.ReactElement {
             </View>
           </View>
         }
-        renderItem={({ item }) => (
-          <JobRow
-            job={item}
-            onCancel={(id) => void cancel(id)}
-            onRetry={(id) => void retry(id)}
-            onDismiss={(id) => void dismiss(id)}
-          />
-        )}
+        renderItem={renderItem}
         ListEmptyComponent={
           loading ? undefined : (
             <Card className="items-center gap-2 py-6">

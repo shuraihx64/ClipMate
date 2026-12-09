@@ -38,6 +38,15 @@ export function getDownloadManager(): DownloadManager {
       useDownloadStore.getState().applyProgress(progress);
     });
 
+    let revisionTimer: ReturnType<typeof setTimeout> | null = null;
+    const scheduleRevision = () => {
+      if (revisionTimer) return;
+      revisionTimer = setTimeout(() => {
+        revisionTimer = null;
+        useDownloadStore.getState().bumpRevision();
+      }, 200);
+    };
+
     manager.subscribeJobs((job) => {
       const store = useDownloadStore.getState();
       if (job.status === 'completed' || job.status === 'failed' || job.status === 'cancelled') {
@@ -46,12 +55,13 @@ export function getDownloadManager(): DownloadManager {
       if (job.status === 'completed' || job.status === 'failed') {
         void notifyDownloadFinished(job);
       }
-      store.bumpRevision();
+      scheduleRevision();
     });
   }
 
   return manager;
 }
+
 
 
 

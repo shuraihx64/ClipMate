@@ -1,5 +1,6 @@
-import { Image } from 'expo-image';
-import { Film, Play, Share2, Trash2, X } from 'lucide-react-native';
+﻿import { Image } from 'expo-image';
+import { Copy, Film, Play, Share2, Trash2, X } from 'lucide-react-native';
+import { memo } from 'react';
 import { View } from 'react-native';
 
 import { Button, IconButton } from '@/components/ui/button';
@@ -14,15 +15,17 @@ export interface SavedVideoCardProps {
   job: DownloadJob;
   onPlay: (job: DownloadJob) => void;
   onShare: (job: DownloadJob) => void;
+  onCopyUrl: (job: DownloadJob) => void;
   onDelete: (job: DownloadJob) => void;
   onRemoveFromHistory: (job: DownloadJob) => void;
 }
 
 /** One completed download in the Saved tab. */
-export function SavedVideoCard({
+export const SavedVideoCard = memo(function SavedVideoCard({
   job,
   onPlay,
   onShare,
+  onCopyUrl,
   onDelete,
   onRemoveFromHistory,
 }: SavedVideoCardProps): React.ReactElement {
@@ -57,7 +60,7 @@ export function SavedVideoCard({
             {job.displayName ?? job.title ?? 'Untitled video'}
           </Text>
           <Text variant="caption" tone="muted">
-            {meta.join(' · ')}
+            {meta.join(' • ')}
           </Text>
         </View>
       </View>
@@ -70,6 +73,11 @@ export function SavedVideoCard({
           onPress={() => onPlay(job)}
         />
         <View className="flex-row items-center">
+          <IconButton
+            accessibilityLabel="Copy source link"
+            onPress={() => onCopyUrl(job)}
+            icon={<Copy size={18} color={palette.fg} />}
+          />
           <IconButton
             accessibilityLabel="Share video"
             onPress={() => onShare(job)}
@@ -89,4 +97,4 @@ export function SavedVideoCard({
       </View>
     </Card>
   );
-}
+});

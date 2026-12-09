@@ -1,6 +1,8 @@
-import { X } from 'lucide-react-native';
+﻿import { AlertCircle, Ban, CheckCircle2, Loader2, RotateCcw, X } from 'lucide-react-native';
+import { memo, useCallback } from 'react';
 import { View } from 'react-native';
 
+import { SpinningIcon } from '@/components/ui/animated-icon';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -16,16 +18,16 @@ export interface JobCardProps {
   job: DownloadJob;
   /** Live event from the worker, when one is flowing. */
   progress: DownloadProgress | null;
-  onCancel: (jobId: string) => void;
-  onRetry: (jobId: string) => void;
-  onDismiss: (jobId: string) => void;
+  onCancel: () => void;
+  onRetry: () => void;
+  onDismiss: () => void;
 }
 
 /**
  * One row in Activity. Reads its own progress slice so a byte tick re-renders
- * this card only, never the whole screen (RULES.md §9.4).
+ * this card only, never the whole screen (RULES.md Â§9.4).
  */
-export function JobCard({ job, progress, onCancel, onRetry, onDismiss }: JobCardProps): React.ReactElement {
+export const JobCard = memo(function JobCard({ job, progress, onCancel, onRetry, onDismiss }: JobCardProps): React.ReactElement {
   const { palette } = useResolvedTheme();
   const active = isActiveStatus(job.status);
 
@@ -45,6 +47,18 @@ export function JobCard({ job, progress, onCancel, onRetry, onDismiss }: JobCard
   const title = job.title ?? 'Preparing download';
   const label = jobStatusLabel(job.status);
 
+  const statusIcon = active ? (
+    <SpinningIcon>
+      <Loader2 size={13} color={palette.primary} />
+    </SpinningIcon>
+  ) : job.status === 'failed' ? (
+    <AlertCircle size={13} color={palette.danger} />
+  ) : job.status === 'completed' ? (
+    <CheckCircle2 size={13} color={palette.primary} />
+  ) : (
+    <Ban size={13} color={palette.fgMuted} />
+  );
+
   return (
     <Card className="gap-3">
       <View className="flex-row items-start justify-between gap-3">
@@ -52,10 +66,13 @@ export function JobCard({ job, progress, onCancel, onRetry, onDismiss }: JobCard
           <Text variant="body" className="font-medium" numberOfLines={2}>
             {title}
           </Text>
-          <Text variant="caption" tone="muted">
-            {label}
-            {job.uploader ? ` · ${job.uploader}` : ''}
-          </Text>
+          <View className="flex-row items-center gap-1.5">
+            {statusIcon}
+            <Text variant="caption" tone="muted">
+              {label}
+              {job.uploader ? ` Â· ${job.uploader}` : ''}
+            </Text>
+          </View>
         </View>
         <Badge label={platformLabel(job.platform)} />
       </View>
@@ -68,11 +85,11 @@ export function JobCard({ job, progress, onCancel, onRetry, onDismiss }: JobCard
           />
           <View className="flex-row items-center justify-between gap-2">
             <Text variant="numeric" tone="muted">
-              {transferred && total ? `${transferred} of ${total}` : (transferred ?? 'Starting…')}
+              {transferred && total ? `${transferred} of ${total}` : (transferred ?? 'Startingâ€¦')}
             </Text>
             <Text variant="numeric" tone="muted">
               {speed ?? ''}
-              {speed && eta ? ' · ' : ''}
+              {speed && eta ? ' Â· ' : ''}
               {eta ?? ''}
             </Text>
           </View>
@@ -91,19 +108,26 @@ export function JobCard({ job, progress, onCancel, onRetry, onDismiss }: JobCard
           variant="secondary"
           size="sm"
           icon={<X size={16} color={palette.fg} />}
-          onPress={() => onCancel(job.id)}
+          onPress={onCancel}
           className="self-start"
         />
       ) : null}
 
       {job.status === 'failed' ? (
         <View className="flex-row gap-2">
-          <Button label="Retry" size="sm" onPress={() => onRetry(job.id)} className="self-start" />
+          <Button
+            label="Retry"
+            size="sm"
+            icon={<RotateCcw size={15} color={palette.onPrimary} />}
+            onPress={onRetry}
+            className="self-start"
+          />
           <Button
             label="Dismiss"
             variant="ghost"
             size="sm"
-            onPress={() => onDismiss(job.id)}
+            icon={<X size={15} color={palette.fgMuted} />}
+            onPress={onDismiss}
             className="self-start"
           />
         </View>
@@ -114,10 +138,16 @@ export function JobCard({ job, progress, onCancel, onRetry, onDismiss }: JobCard
           label="Dismiss"
           variant="ghost"
           size="sm"
-          onPress={() => onDismiss(job.id)}
+          icon={<X size={15} color={palette.fgMuted} />}
+          onPress={onDismiss}
           className="self-start"
         />
       ) : null}
     </Card>
   );
-}
+});
+
+
+
+
+
