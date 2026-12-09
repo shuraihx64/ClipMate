@@ -1,106 +1,171 @@
 # Grabber
 
-Save videos your way.
+**Save videos your way.**
 
-Grabber is an Android app for downloading videos from **public Facebook and TikTok links** with the
-official [yt-dlp](https://github.com/yt-dlp/yt-dlp) extractors. Paste a link, tap Download, and the
-video lands in your library at the quality you configured once in Settings.
+Grabber is a local-first Android app for downloading **public Facebook and TikTok videos** using the
+official [yt-dlp](https://github.com/yt-dlp/yt-dlp) extractors. Paste a link, tap **Download**, and
+the video lands in your library — at the quality you chose once in Settings.
 
-No account. No backend. No telemetry. Nothing you paste leaves the device.
+No accounts. No backend. No telemetry. No fake progress. Links never leave your device.
 
-<p align="center">
-  <strong>Accent #F97316 · Light · Dark · AMOLED</strong>
-</p>
+> **Accent:** `#F97316` &nbsp;·&nbsp; **Themes:** Light / Dark / AMOLED / Follow system
+
+---
+
+## Why Grabber
+
+- **One gesture, not a workflow.** Home is built for speed: paste a link, download, done. No quality
+  picker, no format screen, no confirmation dialog.
+- **Real engine, not a wrapper around nothing.** Grabber uses a native Kotlin + Chaquopy + yt-dlp +
+  FFmpeg pipeline. If the engine isn't proven on device, the app says so instead of pretending.
+- **Local-first by design.** Settings, history, and saved metadata live on-device in SQLite. Saved
+  files are published to `Movies/Grabber/` via MediaStore so they remain usable outside the app.
+- **Honest boundaries.** Public content only. No DRM bypass, no login-wall bypass, no private-content
+  access, no watermark removal.
+
+---
+
+## Product flow
+
+### Home
+- Paste or share a public Facebook/TikTok URL.
+- URL is validated before work starts (supported platform, normalized URL, duplicate handling).
+- Tap **Download** and the job starts immediately using your saved Settings.
+- Live job cards show progress, speed/ETA when available, and clear error states.
+
+### Saved
+- A local library of completed downloads with thumbnail, title, platform, resolution, size, duration,
+  and date.
+- Play, share, open with, copy source URL, or delete.
+- Search, filter by platform, and sort without leaving the device.
+
+### Settings
+- **Quality ceiling:** Best / 2160p / 1440p / 1080p / 720p / 480p / 360p.
+- **Container:** MP4 / MKV / Auto.
+- **Output options:** subtitles, metadata, thumbnail embedding.
+- **Download behavior:** Wi-Fi only, concurrency, storage destination.
+- **Appearance:** Light / Dark / AMOLED / Follow system.
+
+The quality setting is a **ceiling** — Grabber never silently downloads a higher resolution than you
+configured.
 
 ---
 
 ## Status
 
-**Phases 3-7 are implemented in code; the native build and device proof are still outstanding.**
-The interface, theme system, URL validation, format selection, SQLite layer, download manager, Saved
-library, and the Phase 7 foreground-service/notification groundwork are built and covered by tests.
-The Kotlin/Chaquopy module is written but has not been compiled or run on a device, so the app still
-reports the engine as unavailable instead of faking progress.
+**Phases 3–7 are implemented in code. Native device proof is still outstanding.**
+
+The UI, theme system, URL validation, format selection, SQLite layer, download manager, Saved
+library, and Phase 7 foreground-service/notification groundwork are built and covered by tests.
+The Kotlin/Chaquopy downloader module exists, but it has **not** been compiled and proven on a
+physical ARM64 device yet. Until `probe()` returns real engine versions, the app reports the engine
+as unavailable instead of faking a download.
 
 | Phase | Scope | State |
 |---|---|---|
-| 1 | Repository, documentation, agent skills | ✅ done |
-| 2 | Native yt-dlp + FFmpeg proof of concept on a physical ARM64 device | ⏸ blocked — no device attached and the local Windows build fails on long CMake paths |
-| 3 | Expo application scaffold, router, NativeWind, design tokens | ✅ done |
-| 4 | Home / Saved / Settings UI and themes | ✅ done — Activity and Saved are wired to real rows |
-| 5 | SQLite migrations, repositories, Zustand integration | ✅ done — schema v1, boot gate, settings mirror |
-| 6 | Downloader integration, format selection, progress, cancel | 🟡 manager and native module written; unbuilt and unproven on device |
-| 7 | Background execution, notifications, MediaStore | 🟡 MediaStore, foreground service (`dataSync`), and `downloads` notifications written; unbuilt and unproven on device |
-| 8 | Test matrix, profiling, recovery hardening | ⬜ |
-| 9 | Icon, splash, signing, APK/AAB release | ⬜ |
+| 1 | Repository, documentation, agent skills | ✅ Done |
+| 2 | Native yt-dlp + FFmpeg proof of concept on a physical ARM64 device | ⏸ Blocked — no device attached; local Windows build fails on long CMake paths |
+| 3 | Expo application scaffold, router, NativeWind, design tokens | ✅ Done |
+| 4 | Home / Saved / Settings UI and themes | ✅ Done |
+| 5 | SQLite migrations, repositories, Zustand integration | ✅ Done |
+| 6 | Downloader integration, format selection, progress, cancel | 🟡 Code complete; unproven on device |
+| 7 | Background execution, notifications, MediaStore | 🟡 Code complete; unproven on device |
+| 8 | Test matrix, profiling, recovery hardening | ⬜ Planned |
+| 9 | Icon, splash, signing, APK/AAB release | ⬜ Planned |
 
-Phase 2 remains the gate for anything downloader-related. A download only counts as done when it has
-been observed on a physical ARM64 device; the Home notice stays until `probe()` returns versions.
-Recorded as ADR-012 and ADR-015.
-
----
-
-## What it will do
-
-- **Home** — paste or share a link into Grabber, tap Download, downloading starts immediately.
-  No quality dialog, no format screen, no confirmation step.
-- **Saved** — every finished video with thumbnail, title, platform, resolution, size, duration and
-  date. Play, share, open with, copy source URL, delete. Search, filter by platform, sort.
-- **Settings** — quality ceiling (Best / 2160 / 1440 / 1080 / 720 / 480 / 360), container
-  (MP4 / MKV / auto), subtitles, metadata, thumbnail embedding, Wi-Fi only, concurrency, storage
-  destination, and theme (Light / Dark / AMOLED / Follow system).
-
-Saved files go to `Movies/Grabber/` through MediaStore, so they remain usable outside the app.
+Phase 2 is the hard gate for downloader claims. A download only counts when it has been observed on a
+real ARM64 Android device (recorded in ADR-012 / ADR-015).
 
 ---
 
 ## Tech stack
 
-Expo SDK 58 · React Native · TypeScript (strict) · Expo Router · NativeWind ·
-React Native Reusables · lucide-react-native · Zustand · expo-sqlite · Zod ·
-Kotlin + Expo Modules API · Chaquopy 17.2 (Python) · yt-dlp · FFmpegKit fork (LGPL).
+| Layer | Choice |
+|---|---|
+| App runtime | Expo SDK 58, React Native, TypeScript (`strict`) |
+| Navigation | Expo Router (file-based tabs) |
+| Styling / UI | NativeWind, React Native Reusables, lucide-react-native |
+| State | Zustand (UI/live state only) |
+| Persistence | expo-sqlite with versioned migrations |
+| Validation | Zod at external boundaries |
+| Native engine | Kotlin + Expo Modules API |
+| Python runtime | Chaquopy 17.2 |
+| Extraction | yt-dlp (official extractors) |
+| Media processing | FFmpegKit fork (LGPL), remux with `-c copy` |
 
-Rationale and verified constraints: [`docs/TECH_STACK.md`](docs/TECH_STACK.md) and
-[`docs/DECISIONS.md`](docs/DECISIONS.md).
+Details: [`docs/TECH_STACK.md`](docs/TECH_STACK.md) · [`docs/DECISIONS.md`](docs/DECISIONS.md)
 
 ---
 
-## Prerequisites
+## Project structure
+
+```text
+src/
+  app/                 Expo Router routes (thin composition only)
+  components/          UI primitives + feature UI
+  features/            downloader, saved, settings use cases
+  hooks/               reusable hooks
+  stores/              Zustand stores (live mirrors / UI state)
+  lib/                 database, theme, validation, utils
+modules/
+  grabber-downloader/  Kotlin Expo module: Chaquopy, yt-dlp, FFmpeg, MediaStore
+android/               committed native Android project
+docs/                  product, architecture, decisions, testing, release
+.agents/skills/        local agent skill for this repository
+```
+
+Architecture rules: [`AGENTS.md`](AGENTS.md) · [`RULES.md`](RULES.md) · [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
+
+---
+
+## Getting started
+
+### Prerequisites
 
 | Tool | Version | Notes |
 |---|---|---|
-| Node.js | 22 LTS or newer | `node -v` |
-| JDK | **17 or 21** | Gradle/AGP reject JDK 26 — pin with `org.gradle.java.home` in the user-level `~/.gradle/gradle.properties` |
-| Android SDK | API 37 platform + build-tools | `ANDROID_HOME` must point at it; Gradle installs missing pieces |
-| NDK | 27.x | Required by the native module and FFmpeg artifacts |
-| Device | Physical ARM64, USB debugging | Emulators are not accepted for downloader or release verification |
+| Node.js | 22 LTS+ | `node -v` |
+| JDK | **17 or 21** | Gradle/AGP reject JDK 26; pin with `org.gradle.java.home` in `~/.gradle/gradle.properties` if needed |
+| Android SDK | API 37 platform + build-tools | `ANDROID_HOME` must be set |
+| NDK | 27.x | Required by the native module / FFmpeg artifacts |
+| Android device | Physical ARM64, USB debugging | Emulators are not accepted for downloader or release verification |
 
----
-
-## Development
+### Install & run
 
 ```bash
 npm install
-npx expo run:android          # development build (Expo Go is not supported)
-npm run lint && npm run typecheck && npm test
-
-cd android && ./gradlew :app:assembleRelease   # release APK
+npx expo run:android
 ```
 
-Expo-managed packages are installed with `npx expo install`, never `npm install`, so versions stay
-matched to the SDK. The native `android/` project is committed deliberately; see ADR-004.
+> Expo Go is **not** supported. Grabber requires a development/release build because it includes a
+> custom native module.
 
-Build, signing and release steps: [`docs/BUILD_AND_RELEASE.md`](docs/BUILD_AND_RELEASE.md).
+### Quality gates
+
+```bash
+npm run lint
+npm run typecheck
+npm test
+```
+
+### Native / release build
+
+```bash
+cd android && ./gradlew :app:assembleRelease
+```
+
+Use `npx expo install <pkg>` for Expo-managed dependencies (never plain `npm install`) so versions
+stay aligned with the SDK. Build/signing details: [`docs/BUILD_AND_RELEASE.md`](docs/BUILD_AND_RELEASE.md).
 
 ---
 
 ## Documentation
 
-| Document | Contents |
+| Document | What it covers |
 |---|---|
 | [`docs/PRODUCT_SPEC.md`](docs/PRODUCT_SPEC.md) | Product requirements and acceptance criteria |
 | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Layers, module boundaries, data flow |
-| [`docs/TECH_STACK.md`](docs/TECH_STACK.md) | Dependencies, versions, why each was chosen |
+| [`docs/TECH_STACK.md`](docs/TECH_STACK.md) | Dependencies, versions, rationale |
 | [`docs/UI_UX_GUIDELINES.md`](docs/UI_UX_GUIDELINES.md) | Tokens, palettes, components, accessibility |
 | [`docs/ANDROID_INTEGRATION.md`](docs/ANDROID_INTEGRATION.md) | Chaquopy, yt-dlp, FFmpeg, MediaStore, background work |
 | [`docs/DOWNLOAD_ENGINE.md`](docs/DOWNLOAD_ENGINE.md) | Extraction, format selection, progress, cancellation, recovery |
@@ -109,26 +174,28 @@ Build, signing and release steps: [`docs/BUILD_AND_RELEASE.md`](docs/BUILD_AND_R
 | [`docs/TESTING.md`](docs/TESTING.md) | Test strategy, fixtures, device matrix |
 | [`docs/BUILD_AND_RELEASE.md`](docs/BUILD_AND_RELEASE.md) | Environment, signing, APK/AAB |
 | [`docs/DECISIONS.md`](docs/DECISIONS.md) | Architecture decision records |
-| [`AGENTS.md`](AGENTS.md) · [`RULES.md`](RULES.md) | Instructions and enforceable rules for contributors and agents |
-
-Project-specific agent skill: [`.agents/skills/grabber-project/SKILL.md`](.agents/skills/grabber-project/SKILL.md).
+| [`AGENTS.md`](AGENTS.md) · [`RULES.md`](RULES.md) | Contributor/agent instructions and enforceable rules |
 
 ---
 
-## Scope and conduct
+## Safety & scope
 
-Grabber downloads content the user is permitted to download, from public URLs, using yt-dlp's own
-extractors. It does **not** bypass DRM, logins, private-content restrictions or access controls, and
-it does **not** remove, crop or disguise watermarks or attribution. When an extractor offers only a
-watermarked rendition, that is the rendition Grabber saves. You are responsible for respecting the
-rights of the content you download.
+Grabber is built for content you are permitted to download.
 
-Use of the app is also subject to each platform's terms of service.
+- ✅ Public Facebook and TikTok URLs supported by yt-dlp extractors.
+- ✅ Local processing, local storage, local history.
+- ❌ No DRM bypass.
+- ❌ No login-wall or private-content bypass.
+- ❌ No watermark removal, cropping, or attribution disguise.
+- ❌ No backend, account system, or telemetry.
+
+If an extractor only offers a watermarked rendition, that is the rendition Grabber saves. You are
+responsible for respecting creators' rights and each platform's terms of service.
 
 ---
 
-## Licence
+## License
 
-Not yet chosen — recorded as an open item in [`docs/DECISIONS.md`](docs/DECISIONS.md) (ADR-010).
-Bundled third-party components carry their own licences, listed in
+A project license has not been chosen yet (see [`docs/DECISIONS.md`](docs/DECISIONS.md), ADR-010).
+Bundled third-party components keep their own licenses; see
 [`docs/ANDROID_INTEGRATION.md`](docs/ANDROID_INTEGRATION.md).
