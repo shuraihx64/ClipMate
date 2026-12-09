@@ -16,20 +16,21 @@ No account. No backend. No telemetry. Nothing you paste leaves the device.
 
 ## Status
 
-**Phases 3-6 implemented in code; the native build and device proof are still outstanding.**
-The interface, theme system, URL validation, format selection, SQLite layer, download manager and
-Saved library are built and tested. The Kotlin/Chaquopy module is written but has not been compiled
-or run on a device, so the app still reports the engine as unavailable instead of faking progress.
+**Phases 3-7 are implemented in code; the native build and device proof are still outstanding.**
+The interface, theme system, URL validation, format selection, SQLite layer, download manager, Saved
+library, and the Phase 7 foreground-service/notification groundwork are built and covered by tests.
+The Kotlin/Chaquopy module is written but has not been compiled or run on a device, so the app still
+reports the engine as unavailable instead of faking progress.
 
 | Phase | Scope | State |
 |---|---|---|
 | 1 | Repository, documentation, agent skills | ✅ done |
-| 2 | Native yt-dlp + FFmpeg proof of concept on a physical ARM64 device | ⏸ blocked — no device attached and the local native build fails on Windows long paths |
+| 2 | Native yt-dlp + FFmpeg proof of concept on a physical ARM64 device | ⏸ blocked — no device attached and the local Windows build fails on long CMake paths |
 | 3 | Expo application scaffold, router, NativeWind, design tokens | ✅ done |
 | 4 | Home / Saved / Settings UI and themes | ✅ done — Activity and Saved are wired to real rows |
 | 5 | SQLite migrations, repositories, Zustand integration | ✅ done — schema v1, boot gate, settings mirror |
 | 6 | Downloader integration, format selection, progress, cancel | 🟡 manager and native module written; unbuilt and unproven on device |
-| 7 | Background execution, notifications, MediaStore | 🟡 MediaStore publication/deletion done; background work and notifications pending |
+| 7 | Background execution, notifications, MediaStore | 🟡 MediaStore, foreground service (`dataSync`), and `downloads` notifications written; unbuilt and unproven on device |
 | 8 | Test matrix, profiling, recovery hardening | ⬜ |
 | 9 | Icon, splash, signing, APK/AAB release | ⬜ |
 
