@@ -107,6 +107,16 @@ android {
 
         buildConfigField "String", "REACT_NATIVE_RELEASE_LEVEL", "\"${findProperty('reactNativeReleaseLevel') ?: 'stable'}\""
     }
+
+    // Windows: RN codegen + Ninja object paths can exceed MAX_PATH. Use a short
+    // staging dir so CMake build outputs stay under the limit.
+    if (System.properties['os.name'].toString().toLowerCase().contains('windows')) {
+        externalNativeBuild {
+            cmake {
+                buildStagingDirectory = file("D:/cx/${project.name}")
+            }
+        }
+    }
     signingConfigs {
         debug {
             storeFile file('debug.keystore')
