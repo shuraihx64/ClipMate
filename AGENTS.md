@@ -132,14 +132,16 @@ architecture, downloader and Android integration. Keep it short and pointing at 
 
 ## 5. Commands
 
-The application is scaffolded in Phase 3; until then only git and documentation commands work.
+The application is scaffolded: the Expo project, native `android/` directory, test tooling and the
+`modules/grabber-downloader` engine module exist. The module has not been compiled or proven on a
+device, so download features remain gated by Phase 2's hardware checklist.
 
 ```bash
-# Quality gates (after Phase 3)
+# Quality gates
 npm run lint              # eslint
 npm run typecheck         # tsc --noEmit, strict
 npm test                  # jest / unit + component
-npm run test:android      # android instrumentation / detekt
+npm run test:android      # android instrumentation / detekt (added with the native module)
 
 # Development build (the only supported way to run the app)
 npx expo run:android

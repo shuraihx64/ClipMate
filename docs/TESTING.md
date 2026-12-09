@@ -22,7 +22,7 @@ Everything else is secondary. Tests never hit the network; recorded fixtures and
 
 | Layer | Tool | What it proves |
 |---|---|---|
-| Pure logic | Jest (`jest-expo`) | URL parsing, canonicalisation, format selection, error mapping, formatters |
+| Pure logic | Jest (`jest-expo`) | URL parsing, canonicalisation, format selection, error mapping, formatters, job helpers, manager lifecycle with a fake port/store |
 | Components | `@testing-library/react-native` | render, states, action wiring, a11y labels |
 | Data | Jest + real SQLite (in-memory/temp file) | migrations, repositories, constraints, recovery |
 | Native | JUnit + AndroidX Test | interpreter boot, yt-dlp import, bridge serialisation, FFmpeg session, MediaStore publish |

@@ -1,7 +1,7 @@
 # Build and Release
 
-**Status:** environment requirements fixed in Phase 1. Commands become runnable after Phase 3
-scaffolding; native release verification happens in Phase 9. Nothing here has been executed yet.
+**Status:** the debug build is produced by Gradle in Phase 3. Release signing and device
+verification happen in Phase 9; nothing here has been through a release run yet.
 
 ---
 
@@ -11,32 +11,35 @@ scaffolding; native release verification happens in Phase 9. Nothing here has be
 |---|---|---|
 | Node.js | 22 LTS or newer | `node -v` |
 | JDK | **17 or 21** (Temurin recommended) | `java -version` |
-| Android SDK platform | 36 | `sdkmanager --list_installed` |
-| Android build-tools | matching 36.x | |
+| Android SDK platform | 37 (installed automatically if missing) | `sdkmanager --list_installed` |
+| Android build-tools | matching 37.x | |
 | NDK | 27.x | |
 | Device | physical ARM64 with USB debugging | `adb devices` |
-| Python (build machine only) | 3.12, used by Chaquopy to assemble the runtime | `python --version` |
+| Python (build machine only) | 3.12+, used by Chaquopy to assemble the runtime | `python --version` |
 
-**This machine currently has JDK 26 only.** AGP/Gradle in the Expo SDK 58 window do not support it,
-so install JDK 21 and either set `JAVA_HOME` for builds or pin it inside `android/gradle.properties`:
+**This machine's default JDK is 26, which AGP/Gradle reject.** Temurin 21 is installed at
+`%LOCALAPPDATA%\jdks\jdk21\jdk-21.0.13.1+2` and pinned in the **user-level** Gradle properties
+(`%USERPROFILE%\.gradle\gradle.properties`):
 
 ```properties
-org.gradle.java.home=C:\\Program Files\\Eclipse Adoptium\\jdk-21
+org.gradle.java.home=C:/Users/<user>/AppData/Local/jdks/jdk21/jdk-21.0.13.1+2
 ```
+
+That file is deliberately outside the repository: an absolute path committed to
+`android/gradle.properties` would be wrong on every other machine. Do not add one.
 
 Machine-wide environment variables:
 
 ```text
 ANDROID_HOME=C:\Users\<user>\AppData\Local\Android\Sdk
-JAVA_HOME=C:\Program Files\Eclipse Adoptium\jdk-21     (for shell sessions)
 ```
 
 ## 2. First-time setup
 
 ```bash
 git clone <repo> && cd Grabber
-npm ci                              # after package.json exists (Phase 3)
-npx expo-doctor                     # must be clean before building
+npm ci
+npx expo-doctor                     # passes except the expected non-CNG warning (ADR-004)
 npx expo run:android                # dev build installs a debug APK
 ```
 
@@ -50,7 +53,7 @@ Expo Go is not supported at any point: the app requires Chaquopy, FFmpeg and cus
 | Display name | Grabber | `app.json` → `name` |
 | Version | `version` (semver, user-visible) | `app.json` |
 | Version code | `android.versionCode` (monotonic integer) | `app.json` |
-| minSdk | 24+ (ADR-008) | `android/app/build.gradle` |
+| minSdk | 29 (ADR-014) | `android/gradle.properties` |
 | target/compileSdk | 36 | same |
 
 Version rules: bump `versionCode` on every uploaded artifact; `version` follows semver and matches

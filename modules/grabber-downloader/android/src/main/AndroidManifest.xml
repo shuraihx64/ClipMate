@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <!-- No permissions here. Network is declared by the app; MediaStore writes
+       owned files without any storage permission from API 29 (ADR-014). -->
+</manifest>

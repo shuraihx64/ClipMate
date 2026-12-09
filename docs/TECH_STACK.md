@@ -14,11 +14,38 @@ every upgrade; `npx expo install` decides exact versions for Expo-managed packag
 | Chaquopy **17.2** supports Python **3.10–3.15**, AGP **7.3–9.5**, minSdk **24** | chaquo.com version summary | Chaquopy 17.2 + Python 3.11+ satisfies yt-dlp |
 | Original `arthenica/ffmpeg-kit` is **retired**; prebuilt binaries withdrawn (6.0 gone Apr 2025) | arthenica announcement | Use a maintained fork, LGPL build, document licence |
 | Community forks publish Android AARs (e.g. `io.github.maitrungduc1410:ffmpeg-kit-*`) | fork READMEs | Candidate; must be verified on device in Phase 2 |
-| This machine has **JDK 26** only | `Get-Command java` | Gradle/AGP reject it → install JDK 17/21 and pin it |
-| Android SDK platform 36, NDK 27.1.12297006 present | SDK directory | Target API 36 |
+| This machine had **JDK 26** only | `Get-Command java` | Gradle/AGP reject it → JDK 21 installed at `%LOCALAPPDATA%\jdks\jdk21` and pinned |
+| Android SDK platform 36, NDK 27.1.12297006 present | SDK directory | Gradle also installs build-tools/platform 37 for the SDK 58 template |
 
 **These are the version-sensitive claims.** Anything else in this document that is not marked
 verified is a plan, not a measurement.
+
+### 1.1 Resolved at scaffold (2026-12-09)
+
+Installed and locked in `package-lock.json`:
+
+| Package | Version |
+|---|---|
+| `expo` | 58.1.2 |
+| `react` / `react-native` | 19.3.0 / 0.88.2 |
+
+> `react-native` is pinned to 0.88.2 and excluded from `expo install --check` (`expo.install.exclude`):
+> 0.88.2 is what the SDK 58 template scaffolded, the patch delta is irrelevant, and Expo's check
+> expects 0.88.1. Switching cost (a 288 MB AAR re-download over a flaky link) outweighed the value.
+> `react-dom` is overridden to 19.3.0 to satisfy React 19.3.0 peers on web tooling.
+| `expo-router` | 58.0.35 |
+| `nativewind` / `tailwindcss` | 4.2.7 / 3.4.19 |
+| `lucide-react-native` / `react-native-svg` | 1.89.0 / 15.16.0 |
+| `zustand` / `zod` | 5.1.0 / 4.6.7 |
+| `expo-sqlite` | 58.0.18 |
+| `expo-clipboard` / `expo-file-system` / `expo-sharing` | 58.0.4 / 58.0.17 / 58.0.24 |
+| `expo-notifications` / `expo-haptics` / `expo-intent-launcher` | 58.1.11 / 58.0.8 / 58.0.3 |
+| `expo-dev-client` | 58.0.22 |
+| `typescript` | 6.0.3 |
+| `jest` / `jest-expo` | 30.5.2 / 58.0.16 |
+| `eslint` / `eslint-config-expo` | 9.39.5 / 58.0.4 |
+| Gradle wrapper | 9.4.1 |
+| JDK used for builds | Temurin 21.0.13.1 |
 
 ## 2. Application dependencies
 
@@ -53,15 +80,15 @@ client for the downloader (yt-dlp owns networking), any analytics or crash-repor
 | Component | Choice | Notes |
 |---|---|---|
 | Native bridge | **Expo Modules API** (Kotlin) | typed `AsyncFunction`/`Events` |
-| Python runtime | **Chaquopy 17.2**, Python 3.11+ | pip-installable wheels only; no arbitrary native wheels |
-| Extractor | **yt-dlp** (pinned version, updated deliberately) | version shown in Settings → About |
-| Media merge | **FFmpegKit fork**, LGPL variant | `-c copy` remux only; FFprobe for inspection |
+| Python runtime | **Chaquopy 17.2**, Python 3.14 | pip-installable wheels only; no arbitrary native wheels |
+| Extractor | **yt-dlp 2026.12.6**, pinned in the module's `pip` block | version shown in Settings |
+| Media merge | **ffmpeg-kit-min 9.0.2** (LGPL fork) | `-c copy` remux only; `MediaMetadataRetriever` for inspection |
 | Publication | **MediaStore** (`Movies/Grabber/`) | no `MANAGE_EXTERNAL_STORAGE` |
-| Background | JobScheduler user-initiated transfer (14+) / foreground service + WorkManager (≤13) | vetoed by device tests in Phase 7 |
+| Background | JobScheduler user-initiated transfer (14+) / foreground service + WorkManager (≤13) | not implemented yet; device tests in Phase 7 |
 
-Python packaging detail (planned): vendor yt-dlp plus its pure-Python dependencies into
-`android/app/src/main/python/` or a Chaquopy `pip` block pinned by hash, and verify the import graph
-offline — the device may have no network at first launch.
+Python packaging detail: the local module `modules/grabber-downloader` owns a pinned Chaquopy `pip`
+block (`yt-dlp==2026.12.6`); the interpreter and packages are assembled at build time and bundled in
+the APK, so importing yt-dlp at launch needs no network.
 
 ## 4. Build toolchain
 
@@ -70,12 +97,14 @@ offline — the device may have no network at first launch.
 | JDK | 17 or 21 (Temurin) | AGP/Gradle support window; JDK 26 is rejected |
 | Android Gradle Plugin | within Chaquopy 17.2's 7.3–9.5 window | pinned by Expo SDK 58 template; verify on scaffold |
 | compileSdk / targetSdk | 36 | current SDK installed |
-| minSdk | 24 (Chaquopy floor) — likely raised to 26+ once background APIs are settled | ADR-008 |
+| minSdk | 29 — MediaStore is permission-free from API 29 (ADR-014) |
 | NDK | 27.x | FFmpeg AARs and 16 KB page alignment |
 | Node | 22 LTS+ | Metro, Expo CLI |
 
-`gradle.properties` will pin the toolchain (`org.gradle.java.home`) so the machine default cannot
-break builds.
+The JDK is pinned in the **user-level** `~/.gradle/gradle.properties`
+(`org.gradle.java.home=C:/Users/<user>/AppData/Local/jdks/jdk21/jdk-21.0.13.1+2`), not in the
+repository. A committed absolute path would only work on one machine; the user-level file keeps the
+build reproducible here and harmless everywhere else.
 
 ## 5. Testing tools
 

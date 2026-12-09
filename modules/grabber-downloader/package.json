@@ -1,0 +1,6 @@
+{
+  "name": "grabber-downloader",
+  "version": "0.1.0",
+  "description": "Local Expo module: Chaquopy + yt-dlp + FFmpeg remux + MediaStore publishing.",
+  "private": true
+}

@@ -73,6 +73,12 @@ Retention: media until you delete it; history until you clear it; temp files nev
 Never requested: storage/media permissions, contacts, location, camera, microphone, background
 location, `QUERY_ALL_PACKAGES`.
 
+`READ_EXTERNAL_STORAGE`, `WRITE_EXTERNAL_STORAGE` and `SYSTEM_ALERT_WINDOW` are explicitly removed
+from the merged manifest (`tools:node="remove"`); the first two are pulled in by `expo-file-system`
+for legacy APIs the app does not call, and the third is re-added only by the debug manifests for the
+development menu. `android:allowBackup="false"` keeps the job database — and the URLs in it — out of
+cloud backups. minSdk 29 is what makes the permission-free MediaStore path possible (ADR-014).
+
 ## 7. Logging
 
 - Debug builds: log stage transitions, error codes, durations, byte counts. **Never** full URLs,

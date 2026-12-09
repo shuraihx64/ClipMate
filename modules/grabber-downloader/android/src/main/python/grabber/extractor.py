@@ -1,0 +1,144 @@
+"""Metadata extraction (no download) and format normalisation.
+
+Output is plain JSON-serialisable data: Kotlin parses it and the TypeScript
+layer validates it with Zod. Format ids are extraction-scoped tokens and are
+never persisted.
+"""
+
+import yt_dlp
+
+
+def extract(url):
+    options = {
+        "quiet": True,
+        "no_warnings": True,
+        "noplaylist": True,
+        "skip_download": True,
+        "socket_timeout": 30,
+        "cachedir": False,
+    }
+
+    with yt_dlp.YoutubeDL(options) as ydl:
+        info = ydl.extract_info(url, download=False)
+
+    if not info:
+        raise RuntimeError("No metadata returned for this link.")
+
+    if "entries" in info:
+        entries = [entry for entry in info["entries"] if entry]
+        if not entries:
+            raise RuntimeError("That link does not contain a video.")
+        info = entries[0]
+
+    return {
+        "metadata": _metadata(info, url),
+        "formats": _formats(info),
+    }
+
+
+def _metadata(info, fallback_url):
+    webpage = info.get("webpage_url") or info.get("original_url") or fallback_url
+    duration = _int_or_none(info.get("duration"))
+    return {
+        "id": _string_or_none(info.get("id")),
+        "title": (info.get("title") or "Untitled video").strip()[:200],
+        "uploader": _string_or_none(info.get("uploader") or info.get("channel")),
+        "durationSeconds": duration if duration is not None and duration >= 0 else None,
+        "thumbnailUrl": _string_or_none(info.get("thumbnail")),
+        "webpageUrl": webpage,
+        "platform": _platform(info, webpage),
+    }
+
+
+def _platform(info, webpage):
+    extractor = (info.get("extractor_key") or info.get("extractor") or "").lower()
+    if "facebook" in extractor or "facebook" in webpage.lower() or "fb.watch" in webpage.lower():
+        return "facebook"
+    return "tiktok"
+
+
+def _formats(info):
+    raw = info.get("formats") or [info]
+    formats = []
+
+    for fmt in raw:
+        if not fmt or fmt.get("format_id") is None:
+            continue
+
+        vcodec = fmt.get("vcodec")
+        acodec = fmt.get("acodec")
+        if _is_none_codec(vcodec) and _is_none_codec(acodec):
+            continue
+
+        protocol = str(fmt.get("protocol") or "")
+        if protocol.startswith("mhtml"):
+            continue
+
+        formats.append({
+            "formatId": str(fmt.get("format_id")),
+            "ext": str(fmt.get("ext") or "mp4"),
+            "height": _positive_int(fmt.get("height")),
+            "width": _positive_int(fmt.get("width")),
+            "fps": _positive_float(fmt.get("fps")),
+            "videoCodec": _codec_or_none(vcodec),
+            "audioCodec": _codec_or_none(acodec),
+            "bitrate": _nonnegative_float(fmt.get("tbr")),
+            "filesizeBytes": _nonnegative_int(
+                fmt.get("filesize") or fmt.get("filesize_approx")
+            ),
+        })
+
+    return formats
+
+
+def _is_none_codec(codec):
+    return codec is None or codec == "" or codec == "none"
+
+
+def _codec_or_none(codec):
+    return None if _is_none_codec(codec) else str(codec)
+
+
+def _positive_int(value):
+    parsed = _int_or_none(value)
+    return parsed if parsed is not None and parsed > 0 else None
+
+
+def _positive_float(value):
+    parsed = _float_or_none(value)
+    return parsed if parsed is not None and parsed > 0 else None
+
+
+def _nonnegative_int(value):
+    parsed = _int_or_none(value)
+    return parsed if parsed is not None and parsed >= 0 else None
+
+
+def _nonnegative_float(value):
+    parsed = _float_or_none(value)
+    return parsed if parsed is not None and parsed >= 0 else None
+
+
+def _int_or_none(value):
+    try:
+        if value is None:
+            return None
+        return int(value)
+    except (TypeError, ValueError):
+        return None
+
+
+def _float_or_none(value):
+    try:
+        if value is None:
+            return None
+        return float(value)
+    except (TypeError, ValueError):
+        return None
+
+
+def _string_or_none(value):
+    if value is None:
+        return None
+    text = str(value).strip()
+    return text or None
