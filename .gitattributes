@@ -1,0 +1,50 @@
+# Normalize text to LF in the repository regardless of the OS that committed it.
+# core.autocrlf=true is set globally on this machine, so this file is what keeps
+# the history free of CRLF churn.
+* text=auto eol=lf
+
+# Source
+*.ts text
+*.tsx text
+*.js text
+*.json text
+*.md text
+*.yml text
+*.yaml text
+*.xml text
+*.gradle text
+*.kt text
+*.kts text
+*.py text
+
+# Shell / batch scripts need platform-correct endings
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+gradlew text eol=lf
+gradlew.bat text eol=crlf
+
+# Binaries — never diff, never convert
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.ico binary
+*.ttf binary
+*.otf binary
+*.woff binary
+*.woff2 binary
+*.so binary
+*.aar binary
+*.jar binary
+*.zip binary
+*.mp4 binary
+*.mp3 binary
+*.m4a binary
+*.jks binary
+*.keystore binary
+*.db binary
+
+# Linguist hints
+docs/** linguist-documentation

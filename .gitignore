@@ -1,0 +1,84 @@
+# ---------------------------------------------------------------------------
+# Grabber — ignore rules
+# The native Android project (android/) IS committed. Only its build outputs,
+# local machine config and signing material are ignored.
+# ---------------------------------------------------------------------------
+
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+.yarn/cache/
+.yarn/unplugged/
+.yarn/build-state.yml
+
+# Expo / Metro
+.expo/
+.expo-shared/
+dist/
+web-build/
+expo-env.d.ts
+.metro-health-check*
+*.tsbuildinfo
+
+# JavaScript build output
+build/
+coverage/
+*.log
+npm-debug.log*
+yarn-error.log*
+
+# Android — generated and local-only
+android/.gradle/
+android/build/
+android/app/build/
+android/**/build/
+android/local.properties
+android/.cxx/
+android/app/.cxx/
+android/captures/
+android/.externalNativeBuild/
+android/.idea/
+*.iml
+.cxx/
+
+# Signing material — never commit real keys
+*.jks
+*.keystore
+!android/app/debug.keystore
+
+# Chaquopy / Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+build/python/
+
+# Local databases and scratch data
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+!assets/**/*.db
+
+# Secrets and environment
+.env
+.env.*
+!.env.example
+*.pem
+secrets.properties
+
+# OS / editor
+.DS_Store
+Thumbs.db
+Desktop.ini
+.idea/
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+
+# EAS / local tooling
+.easignore
+*.orig
+*.rej
