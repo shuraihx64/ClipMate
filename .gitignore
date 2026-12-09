@@ -46,6 +46,8 @@ android/.idea/
 *.jks
 *.keystore
 !android/app/debug.keystore
+android/keystore.properties
+keystore.properties
 
 # Chaquopy / Python
 __pycache__/
