@@ -9,10 +9,7 @@ phase milestone is tagged on `main`.
 
 ## [Unreleased]
 
-### Added
-
-- Project-specific agent skill: `.agents/skills/grabber-project/` with architecture, downloader and
-  Android integration references.
+Nothing yet. Phase 2 (native downloader proof of concept) begins next.
 
 ## [0.0.1] - 2026-12-09
 
@@ -21,6 +18,12 @@ Phase 1: repository and engineering foundation. No application code yet.
 ### Added
 
 - Git repository with `main` (releasable), `develop` (integration) and per-phase work branches.
+- Agent skills installed and committed: 25 Expo skills (`expo-overview`, `expo-router`,
+  `expo-design-system`, `expo-native-ui`, `expo-ui`, `expo-animation`, `expo-module`,
+  `expo-dev-client`, `expo-data-fetching`, `expo-examples`, `expo-upgrade`, …),
+  `vercel-react-native-skills`, and the official `expo-sqlite` skill, with `skills-lock.json`.
+- Project-specific skill `.agents/skills/grabber-project/` with `architecture.md`,
+  `downloader.md` and `android.md` references.
 - Repository hygiene: `.gitignore` (Expo, Android build output, Chaquopy bytecode, signing material),
   `.gitattributes` (LF normalisation, binary markers) and `.editorconfig`.
 - [`AGENTS.md`](AGENTS.md) — orientation, verified stack constraints, structure, skills, commands.
