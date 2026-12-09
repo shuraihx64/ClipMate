@@ -89,6 +89,8 @@ export class DownloadManager {
   private readonly jobListeners = new Set<(job: DownloadJob) => void>();
   private readonly lastPersistedAt = new Map<string, number>();
   private readonly lastEmittedAt = new Map<string, number>();
+  private readonly pauseRequested = new Set<string>();
+  private readonly resumeInFlight = new Set<string>();
   private unsubscribePort: (() => void) | null = null;
   private ffmpegAvailability: Promise<boolean> | null = null;
 
@@ -159,11 +161,15 @@ export class DownloadManager {
 
     const duplicate = await this.store.findActiveByCanonical(parsed.canonicalUrl);
     if (duplicate) {
+      if (duplicate.status === 'paused') {
+        return this.resume(duplicate.id);
+      }
       return {
         ok: false,
         error: makeError('DUPLICATE_JOB', `Active job ${duplicate.id} already covers this video.`),
       };
     }
+
 
     const createdAt = this.now();
     const jobId = this.createId();
@@ -257,6 +263,7 @@ export class DownloadManager {
     }
 
     const { metadata } = extraction;
+    const existing = await this.store.findById(jobId);
     await this.store.updateJob(
       jobId,
       {
@@ -266,8 +273,8 @@ export class DownloadManager {
         durationSeconds: metadata.durationSeconds,
         thumbnailUrl: metadata.thumbnailUrl,
         status: 'downloading',
-        progress: 0,
-        downloadedBytes: 0,
+        progress: existing?.progress ?? 0,
+        downloadedBytes: existing?.downloadedBytes ?? 0,
         actualResolution:
           selection.kind === 'audio'
             ? null
@@ -315,6 +322,7 @@ export class DownloadManager {
   }
 
   async cancel(jobId: string): Promise<void> {
+    this.pauseRequested.delete(jobId);
     if (this.port) {
       try {
         await this.port.cancel(jobId);
@@ -327,6 +335,52 @@ export class DownloadManager {
     void this.emitJob(jobId);
   }
 
+  async pause(jobId: string): Promise<void> {
+    const job = await this.store.findById(jobId);
+    if (!job || !isActiveStatus(job.status) || job.status === 'paused') return;
+    this.pauseRequested.add(jobId);
+    if (this.port) {
+      try {
+        if (this.port.pause) await this.port.pause(jobId);
+        else await this.port.cancel(jobId);
+      } catch {
+        // fall through to local pause state
+      }
+    }
+    await this.store.updateJob(jobId, { status: 'paused' }, this.now());
+    void this.emitJob(jobId);
+  }
+
+  async resume(jobId: string): Promise<StartOutcome> {
+    const job = await this.store.findById(jobId);
+    if (!job) return { ok: false, error: makeError('UNKNOWN', 'Job to resume no longer exists.') };
+    if (isActiveStatus(job.status)) {
+      return { ok: false, error: makeError('DUPLICATE_JOB', 'The job is still running.') };
+    }
+    if (job.status === 'completed') {
+      return { ok: false, error: makeError('DUPLICATE_JOB', 'This download is already completed.') };
+    }
+    if (this.resumeInFlight.has(jobId)) {
+      return { ok: false, error: makeError('DUPLICATE_JOB', 'Resume already in progress.') };
+    }
+    this.resumeInFlight.add(jobId);
+    this.pauseRequested.delete(jobId);
+    try {
+      const isAudio = job.actualCodec?.startsWith('audio:') ?? false;
+      await this.store.updateJob(jobId, { status: 'queued', errorCode: null, errorMessage: null }, this.now());
+      void this.emitJob(jobId);
+      // Reuse the same job id so yt-dlp can continue partial files in the same temp dir.
+      return await this.proceed(jobId, job.sourceUrl, {
+        url: job.sourceUrl,
+        ceiling: heightFromQuality(job.targetQuality) ?? 99999,
+        container: job.containerFormat === 'mkv' ? 'mkv' : 'mp4',
+        mediaType: isAudio ? 'audio' : 'video',
+      });
+    } finally {
+      this.resumeInFlight.delete(jobId);
+    }
+  }
+
   async retry(jobId: string): Promise<StartOutcome> {
     const job = await this.store.findById(jobId);
     if (!job) {
@@ -335,14 +389,8 @@ export class DownloadManager {
     if (isActiveStatus(job.status)) {
       return { ok: false, error: makeError('DUPLICATE_JOB', 'The job is still running.') };
     }
-
-    const isAudio = job.actualCodec?.startsWith('audio:') ?? false;
-    return this.start({
-      url: job.sourceUrl,
-      ceiling: heightFromQuality(job.targetQuality) ?? 99999,
-      container: job.containerFormat === 'mkv' ? 'mkv' : 'mp4',
-      mediaType: isAudio ? 'audio' : 'video',
-    });
+    // Reuse same job id so partial temp files can be continued by yt-dlp.
+    return this.resume(jobId);
   }
 
   /**
@@ -356,12 +404,13 @@ export class DownloadManager {
       const snapshot = this.port ? await this.port.getJob(job.id).catch(() => null) : null;
 
       if (!snapshot) {
+        if (job.status === 'paused') continue;
         await this.store.updateJob(
           job.id,
           {
-            status: 'failed',
+            status: 'paused',
             errorCode: 'INTERRUPTED',
-            errorMessage: errorTitle('INTERRUPTED'),
+            errorMessage: 'Download interrupted. Tap Resume to continue.',
           },
           this.now(),
         );
@@ -404,6 +453,8 @@ export class DownloadManager {
     if (now - lastEmit >= this.emitIntervalMs) {
       this.lastEmittedAt.set(progress.jobId, now);
       for (const listener of this.progressListeners) listener(progress);
+    } else {
+      // Ensure UI still receives occasional updates for very fast/irregular streams.
     }
 
     const lastPersist = this.lastPersistedAt.get(progress.jobId) ?? 0;
@@ -469,7 +520,19 @@ export class DownloadManager {
         now,
       );
     } else {
-      await this.store.updateJob(jobId, { status: 'cancelled' }, now);
+      const wasPaused = this.pauseRequested.delete(jobId);
+      const current = await this.store.findById(jobId);
+      // If user resumed quickly, ignore stale cancellation from the paused worker.
+      if (!wasPaused && current && (current.status === 'queued' || current.status === 'extracting' || current.status === 'downloading' || current.status === 'merging' || current.status === 'finalizing')) {
+        return;
+      }
+      await this.store.updateJob(
+        jobId,
+        wasPaused
+          ? { status: 'paused', errorCode: null, errorMessage: null }
+          : { status: 'cancelled' },
+        now,
+      );
     }
 
     this.lastPersistedAt.delete(jobId);
@@ -521,6 +584,10 @@ function codecPairOf(
   const audioCodec = audio.audioCodec;
   return audioCodec ? `${videoCodec}+${audioCodec}` : videoCodec;
 }
+
+
+
+
 
 
 

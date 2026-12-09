@@ -52,6 +52,10 @@ class GrabberDownloaderModule : Module() {
       engine.cancel(jobId)
     }
 
+    AsyncFunction("pause") { jobId: String ->
+      engine.pause(jobId)
+    }
+
     AsyncFunction("getJob") { jobId: String ->
       engine.getJob(jobId)
     }
@@ -113,6 +117,7 @@ class GrabberDownloaderModule : Module() {
     return urlMatch?.value ?: raw
   }
 }
+
 
 
 

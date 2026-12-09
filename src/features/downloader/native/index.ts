@@ -35,6 +35,7 @@ interface NativeDownloaderModule {
   extract(url: string): Promise<unknown>;
   start(request: StartRequest): Promise<unknown>;
   cancel(jobId: string): Promise<void>;
+  pause?(jobId: string): Promise<void>;
   getJob(jobId: string): Promise<unknown>;
   deleteVideo(fileUri: string): Promise<unknown>;
   consumeSharedUrl(): Promise<string | null>;
@@ -62,6 +63,10 @@ function createNativePort(module: NativeDownloaderModule): DownloaderPort {
     },
     async cancel(jobId: string): Promise<void> {
       await module.cancel(jobId);
+    },
+    async pause(jobId: string): Promise<void> {
+      if (module.pause) await module.pause(jobId);
+      else await module.cancel(jobId);
     },
     async getJob(jobId: string): Promise<NativeJobSnapshot | null> {
       const payload = await module.getJob(jobId);
@@ -124,4 +129,5 @@ export function subscribeSharedUrl(listener: (url: string) => void): () => void 
 }
 
 export { mapNativeError as toDownloadError };
+
 

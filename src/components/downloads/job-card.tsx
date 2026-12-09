@@ -1,5 +1,5 @@
-﻿import { AlertCircle, Ban, CheckCircle2, Loader2, RotateCcw, X } from 'lucide-react-native';
-import { memo, useCallback } from 'react';
+﻿import { AlertCircle, Ban, CheckCircle2, Loader2, Pause, Play, RotateCcw, X } from 'lucide-react-native';
+import { memo } from 'react';
 import { View } from 'react-native';
 
 import { SpinningIcon } from '@/components/ui/animated-icon';
@@ -16,41 +16,41 @@ import type { DownloadJob, DownloadProgress } from '@/types/download';
 
 export interface JobCardProps {
   job: DownloadJob;
-  /** Live event from the worker, when one is flowing. */
   progress: DownloadProgress | null;
+  onPause: () => void;
+  onResume: () => void;
   onCancel: () => void;
   onRetry: () => void;
   onDismiss: () => void;
 }
 
-/**
- * One row in Activity. Reads its own progress slice so a byte tick re-renders
- * this card only, never the whole screen (RULES.md Â§9.4).
- */
-export const JobCard = memo(function JobCard({ job, progress, onCancel, onRetry, onDismiss }: JobCardProps): React.ReactElement {
-  const { palette } = useResolvedTheme();
+export const JobCard = memo(function JobCard({ job, progress, onPause, onResume, onCancel, onRetry, onDismiss }: JobCardProps): React.ReactElement {
+  const { palette, isDark } = useResolvedTheme();
   const active = isActiveStatus(job.status);
+  const paused = job.status === 'paused';
 
   const downloadedBytes = progress?.downloadedBytes ?? job.downloadedBytes;
   const totalBytes = progress?.totalBytes ?? null;
-  const speed = formatSpeed(progress?.speedBytesPerSecond ?? null);
-  const eta = formatEta(progress?.etaSeconds ?? null);
+  const speed = paused ? null : formatSpeed(progress?.speedBytesPerSecond ?? null);
+  const eta = paused ? null : formatEta(progress?.etaSeconds ?? null);
   const transferred = formatBytes(downloadedBytes > 0 ? downloadedBytes : null);
   const total = formatBytes(totalBytes);
 
   const fraction = progress
     ? totalBytes && totalBytes > 0
       ? Math.min(1, downloadedBytes / totalBytes)
-      : null
+      : progressFraction(job)
     : progressFraction(job);
 
   const title = job.title ?? 'Preparing download';
   const label = jobStatusLabel(job.status);
 
-  const statusIcon = active ? (
+  const statusIcon = active && !paused ? (
     <SpinningIcon>
       <Loader2 size={13} color={palette.primary} />
     </SpinningIcon>
+  ) : paused ? (
+    <Pause size={13} color={palette.warning} />
   ) : job.status === 'failed' ? (
     <AlertCircle size={13} color={palette.danger} />
   ) : job.status === 'completed' ? (
@@ -70,14 +70,14 @@ export const JobCard = memo(function JobCard({ job, progress, onCancel, onRetry,
             {statusIcon}
             <Text variant="caption" tone="muted">
               {label}
-              {job.uploader ? ` Â· ${job.uploader}` : ''}
+              {job.uploader ? ` • ${job.uploader}` : ''}
             </Text>
           </View>
         </View>
         <Badge label={platformLabel(job.platform)} />
       </View>
 
-      {active ? (
+      {(active || paused) ? (
         <View className="gap-2">
           <ProgressBar
             value={fraction}
@@ -85,11 +85,13 @@ export const JobCard = memo(function JobCard({ job, progress, onCancel, onRetry,
           />
           <View className="flex-row items-center justify-between gap-2">
             <Text variant="numeric" tone="muted">
-              {transferred && total ? `${transferred} of ${total}` : (transferred ?? 'Startingâ€¦')}
+              {transferred && total
+                ? `${transferred} of ${total}${fraction !== null ? ` (${Math.round(fraction * 100)}%)` : ''}`
+                : (transferred ? `${transferred} downloaded` : (paused ? 'Paused ? tap Resume to continue' : 'Starting...'))}
             </Text>
             <Text variant="numeric" tone="muted">
               {speed ?? ''}
-              {speed && eta ? ' Â· ' : ''}
+              {speed && eta ? ' ? ' : ''}
               {eta ?? ''}
             </Text>
           </View>
@@ -102,52 +104,38 @@ export const JobCard = memo(function JobCard({ job, progress, onCancel, onRetry,
         </Text>
       ) : null}
 
-      {active ? (
-        <Button
-          label="Cancel"
-          variant="secondary"
-          size="sm"
-          icon={<X size={16} color={palette.fg} />}
-          onPress={onCancel}
-          className="self-start"
-        />
+      {paused && job.errorMessage ? (
+        <Text variant="caption" tone="muted">
+          {job.errorMessage}
+        </Text>
+      ) : null}
+
+      {active && !paused ? (
+        <View className="flex-row gap-2">
+          <Button label="Pause" variant="secondary" size="sm" icon={<Pause size={15} color={palette.fg} />} onPress={onPause} className="self-start" />
+          <Button label="Cancel" variant="ghost" size="sm" icon={<X size={15} color={palette.fgMuted} />} onPress={onCancel} className="self-start" />
+        </View>
+      ) : null}
+
+      {paused ? (
+        <View className="flex-row gap-2">
+          <Button label="Resume" size="sm" icon={<Play size={15} color={isDark ? '#FFFFFF' : palette.onPrimary} />} onPress={onResume} className="self-start" />
+          <Button label="Cancel" variant="ghost" size="sm" icon={<X size={15} color={palette.fgMuted} />} onPress={onCancel} className="self-start" />
+        </View>
       ) : null}
 
       {job.status === 'failed' ? (
         <View className="flex-row gap-2">
-          <Button
-            label="Retry"
-            size="sm"
-            icon={<RotateCcw size={15} color={palette.onPrimary} />}
-            onPress={onRetry}
-            className="self-start"
-          />
-          <Button
-            label="Dismiss"
-            variant="ghost"
-            size="sm"
-            icon={<X size={15} color={palette.fgMuted} />}
-            onPress={onDismiss}
-            className="self-start"
-          />
+          <Button label="Retry" size="sm" icon={<RotateCcw size={15} color={palette.onPrimary} />} onPress={onRetry} className="self-start" />
+          <Button label="Dismiss" variant="ghost" size="sm" icon={<X size={15} color={palette.fgMuted} />} onPress={onDismiss} className="self-start" />
         </View>
       ) : null}
 
       {job.status === 'cancelled' ? (
-        <Button
-          label="Dismiss"
-          variant="ghost"
-          size="sm"
-          icon={<X size={15} color={palette.fgMuted} />}
-          onPress={onDismiss}
-          className="self-start"
-        />
+        <Button label="Dismiss" variant="ghost" size="sm" icon={<X size={15} color={palette.fgMuted} />} onPress={onDismiss} className="self-start" />
       ) : null}
     </Card>
   );
 });
-
-
-
 
 

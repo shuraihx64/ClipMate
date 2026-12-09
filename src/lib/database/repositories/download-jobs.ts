@@ -216,3 +216,10 @@ export async function clearUnfinished(): Promise<number> {
   );
   return result.changes;
 }
+
+/** Clear-history: removes completed rows only; MediaStore files stay on device. */
+export async function clearCompletedHistory(): Promise<number> {
+  const db = getDatabase();
+  const result = await db.runAsync(`DELETE FROM download_jobs WHERE status = 'COMPLETED'`);
+  return result.changes;
+}

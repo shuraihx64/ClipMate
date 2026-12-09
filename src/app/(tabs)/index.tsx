@@ -20,15 +20,17 @@ export default function HomeScreen(): React.ReactElement {
   const { palette } = useResolvedTheme();
   const { status, reason } = useEngineStatus();
   const { jobs, loading, dismiss } = useActivity();
-  const { cancel, retry } = useDownloadAction();
+  const { pause, resume, cancel, retry } = useDownloadAction();
 
   const activeCount = useMemo(() => jobs.filter((job) => isActiveStatus(job.status)).length, [jobs]);
+  const handlePause = useCallback((id: string) => { void pause(id); }, [pause]);
+  const handleResume = useCallback((id: string) => { void resume(id); }, [resume]);
   const handleCancel = useCallback((id: string) => { void cancel(id); }, [cancel]);
   const handleRetry = useCallback((id: string) => { void retry(id); }, [retry]);
   const handleDismiss = useCallback((id: string) => { void dismiss(id); }, [dismiss]);
   const renderItem = useCallback(({ item }: { item: DownloadJob }) => (
-    <JobRow job={item} onCancel={handleCancel} onRetry={handleRetry} onDismiss={handleDismiss} />
-  ), [handleCancel, handleRetry, handleDismiss]);
+    <JobRow job={item} onPause={handlePause} onResume={handleResume} onCancel={handleCancel} onRetry={handleRetry} onDismiss={handleDismiss} />
+  ), [handlePause, handleResume, handleCancel, handleRetry, handleDismiss]);
 
   return (
     <Screen>
@@ -65,7 +67,7 @@ export default function HomeScreen(): React.ReactElement {
             <Card className="items-center gap-2 py-6">
               <Activity size={20} color={palette.fgMuted} />
               <Text variant="body" tone="muted" className="text-center">
-                Downloads in progress show up here with live progress and a cancel action.
+                Downloads in progress show up here.
               </Text>
             </Card>
           )

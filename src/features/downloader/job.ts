@@ -1,4 +1,4 @@
-import type { DownloadJob, JobStatus, QualityCeiling } from '@/types/download';
+﻿import type { DownloadJob, JobStatus, QualityCeiling } from '@/types/download';
 
 /**
  * Pure job helpers shared by the database layer, the manager and the UI.
@@ -11,7 +11,6 @@ export const ACTIVE_STATUSES: readonly JobStatus[] = [
   'downloading',
   'merging',
   'finalizing',
-  'paused',
 ];
 
 export const TERMINAL_STATUSES: readonly JobStatus[] = ['completed', 'failed', 'cancelled'];
@@ -22,6 +21,14 @@ export function isActiveStatus(status: JobStatus): boolean {
 
 export function isTerminalStatus(status: JobStatus): boolean {
   return TERMINAL_STATUSES.includes(status);
+}
+
+export function canPause(status: JobStatus): boolean {
+  return isActiveStatus(status);
+}
+
+export function canResume(status: JobStatus): boolean {
+  return status === 'paused' || status === 'failed' || status === 'cancelled';
 }
 
 const HEIGHT_TO_CEILING: Record<number, QualityCeiling> = {
@@ -38,7 +45,7 @@ export function qualityFromHeight(height: number): QualityCeiling {
   return HEIGHT_TO_CEILING[height] ?? '1080';
 }
 
-/** `null` means "no ceiling" — only the `best` token has none. */
+/** `null` means "no ceiling" â€” only the `best` token has none. */
 export function heightFromQuality(quality: QualityCeiling): number | null {
   if (quality === 'best') return null;
   const value = Number(quality);
@@ -51,3 +58,5 @@ export function progressFraction(job: Pick<DownloadJob, 'progress' | 'status'>):
   if (job.progress <= 0) return null;
   return Math.min(1, job.progress / 100);
 }
+
+

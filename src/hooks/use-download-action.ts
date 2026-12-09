@@ -7,11 +7,6 @@ import type { StartOutcome } from '@/features/downloader/download-manager';
 import { extractMedia } from '@/features/downloader/native';
 import type { ExtractedVideo } from '@/types/download';
 
-/**
- * Screen-facing download actions. Screens never touch the manager instance or
- * the native port directly; this hook is the seam.
- */
-
 export interface DownloadActions {
   inspect: (url: string) => Promise<ExtractedVideo>;
   start: (
@@ -21,16 +16,14 @@ export interface DownloadActions {
     mediaType?: MediaType,
     options?: { formatId?: string },
   ) => Promise<StartOutcome>;
+  pause: (jobId: string) => Promise<void>;
+  resume: (jobId: string) => Promise<StartOutcome>;
   cancel: (jobId: string) => Promise<void>;
   retry: (jobId: string) => Promise<StartOutcome>;
 }
 
 let notificationPermissionAsked = false;
 
-/**
- * Requests `POST_NOTIFICATIONS` once on the first download intent (Android 13+).
- * Denial never blocks downloading â€” the in-app Activity list still shows progress.
- */
 async function requestNotificationPermissionOnce(): Promise<void> {
   if (notificationPermissionAsked) return;
   if (Platform.OS !== 'android' || Platform.Version < 33) return;
@@ -45,7 +38,7 @@ async function requestNotificationPermissionOnce(): Promise<void> {
       await PermissionsAndroid.request(permission);
     }
   } catch {
-    // Non-fatal: downloads continue without system notifications (and without completion alerts).
+    // Non-fatal.
   }
 }
 
@@ -54,15 +47,14 @@ export function useDownloadAction(): DownloadActions {
     const manager = getDownloadManager();
     return {
       inspect: (url: string) => extractMedia(url),
-      start: async (
-        url: string,
-        ceiling: number,
-        container: Container,
-        mediaType: MediaType = 'video',
-        options?: { formatId?: string },
-      ) => {
+      start: async (url: string, ceiling: number, container: Container, mediaType: MediaType = 'video', options?: { formatId?: string }) => {
         await requestNotificationPermissionOnce();
         return manager.start({ url, ceiling, container, mediaType, formatId: options?.formatId });
+      },
+      pause: (jobId: string) => manager.pause(jobId),
+      resume: async (jobId: string) => {
+        await requestNotificationPermissionOnce();
+        return manager.resume(jobId);
       },
       cancel: (jobId: string) => manager.cancel(jobId),
       retry: async (jobId: string) => {
@@ -72,6 +64,3 @@ export function useDownloadAction(): DownloadActions {
     };
   }, []);
 }
-
-
-

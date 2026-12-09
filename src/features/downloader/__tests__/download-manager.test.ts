@@ -415,7 +415,7 @@ describe('DownloadManager.cancel and retry', () => {
     expect(store.jobs.get('job-1')?.status).toBe('cancelled');
   });
 
-  it('retries a failed job from its original URL', async () => {
+  it('retries a failed job from its original URL (resumes same job)', async () => {
     const { manager, store } = setup();
     await manager.start({ url: FACEBOOK_URL, ceiling: 1080, container: 'mp4' });
     await store.updateJob(
@@ -426,10 +426,10 @@ describe('DownloadManager.cancel and retry', () => {
 
     const outcome = await manager.retry('job-1');
 
-    expect(outcome).toMatchObject({ ok: true, jobId: 'job-2' });
+    expect(outcome).toMatchObject({ ok: true, jobId: 'job-1' });
     // The stored source URL is the normalised form, not the pasted one.
-    expect(store.jobs.get('job-2')?.sourceUrl).toBe('https://facebook.com/watch?v=1');
-    expect(store.jobs.get('job-2')?.targetQuality).toBe('1080');
+    expect(store.jobs.get('job-1')?.sourceUrl).toBe('https://facebook.com/watch?v=1');
+    expect(store.jobs.get('job-1')?.targetQuality).toBe('1080');
   });
 
   it('does not retry a job that is still running', async () => {
@@ -442,7 +442,7 @@ describe('DownloadManager.cancel and retry', () => {
 });
 
 describe('DownloadManager.reconcile', () => {
-  it('marks a job the worker no longer owns as interrupted', async () => {
+  it('marks a job the worker no longer owns as paused/interrupted for resume', async () => {
     const { manager, store, port } = setup();
     await manager.start({ url: FACEBOOK_URL, ceiling: 1080, container: 'mp4' });
     if (port) port.snapshot = null;
@@ -450,7 +450,7 @@ describe('DownloadManager.reconcile', () => {
     await manager.reconcile();
 
     expect(store.jobs.get('job-1')).toMatchObject({
-      status: 'failed',
+      status: 'paused',
       errorCode: 'INTERRUPTED',
     });
   });

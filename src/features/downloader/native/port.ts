@@ -52,12 +52,14 @@ export interface DownloaderPort {
   extract(url: string): Promise<ExtractedVideo>;
   start(request: StartRequest): Promise<{ jobId: string }>;
   cancel(jobId: string): Promise<void>;
+  pause?(jobId: string): Promise<void>;
   /** `null` when the worker no longer owns the job (process died, app updated). */
   getJob(jobId: string): Promise<NativeJobSnapshot | null>;
   /** Deletes through MediaStore. Resolves `false` if the URI no longer exists. */
   deleteVideo(fileUri: string): Promise<boolean>;
   subscribe(listener: (event: PortEvent) => void): () => void;
 }
+
 
 
 

@@ -67,6 +67,7 @@ internal class PythonEngine(
     @Volatile var totalBytes: Double? = null
     @Volatile var finishedAt: Long = 0L
     @Volatile var lastNotifiedAt: Long = 0L
+    @Volatile var pauseRequested: Boolean = false
   }
 
   init {
@@ -151,6 +152,12 @@ internal class PythonEngine(
 
   fun cancel(jobId: String) {
     jobs[jobId]?.control?.cancel()
+  }
+
+  fun pause(jobId: String) {
+    val state = jobs[jobId] ?: return
+    state.pauseRequested = true
+    state.control.cancel()
   }
 
   fun getJob(jobId: String): Map<String, Any?>? {
@@ -297,6 +304,18 @@ internal class PythonEngine(
   }
 
   private fun finishCancelled(state: JobState) {
+    if (state.pauseRequested) {
+      state.status = "paused"
+      state.finishedAt = System.currentTimeMillis()
+      emit("onProgress", progressMap(state, "paused", speed = null, eta = null))
+      emitFinished(
+        state,
+        outcome = "cancelled",
+        file = null,
+        error = errorMap("INTERRUPTED", "Download paused."),
+      )
+      return
+    }
     state.status = "cancelled"
     state.finishedAt = System.currentTimeMillis()
     emitFinished(
@@ -476,7 +495,6 @@ internal class PythonEngine(
     terminal.take(8).forEach { jobs.remove(it.id) }
   }
 
-  private fun validate(request: Request) {
   private fun validate(request: Request) {
     if (request.jobId.isBlank()) throw EngineException("UNKNOWN", "Missing job id.")
     if (request.url.isBlank()) throw EngineException("INVALID_URL", "Missing URL.")
