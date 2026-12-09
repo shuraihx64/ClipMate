@@ -1,6 +1,7 @@
 ﻿import { FolderDown } from 'lucide-react-native';
 import { useCallback } from 'react';
 import { FlatList, View } from 'react-native';
+import { Button, Dialog, Portal } from 'react-native-paper';
 
 import { AppHeader } from '@/components/layout/app-header';
 import { Screen } from '@/components/layout/screen';
@@ -50,7 +51,7 @@ export default function SavedScreen(): React.ReactElement {
             {library.totals.videos > 0 ? (
               <Text variant="caption" tone="muted">
                 {library.totals.videos} {library.totals.videos === 1 ? 'video' : 'videos'}
-                {totalLabel ? ` • ${totalLabel}` : ''}
+                {totalLabel ? ` ? ${totalLabel}` : ''}
               </Text>
             ) : null}
           </View>
@@ -68,6 +69,28 @@ export default function SavedScreen(): React.ReactElement {
           ) : undefined
         }
       />
+
+      <Portal>
+        <Dialog visible={!!library.confirm} onDismiss={library.closeConfirm}>
+          <Dialog.Title>{library.confirm?.title ?? ''}</Dialog.Title>
+          <Dialog.Content>
+            <Text variant="body" tone="muted">{library.confirm?.message ?? ''}</Text>
+          </Dialog.Content>
+          <Dialog.Actions>
+            <Button onPress={library.closeConfirm}>Cancel</Button>
+            <Button
+              textColor={library.confirm?.destructive ? palette.danger : palette.primary}
+              onPress={() => {
+                const action = library.confirm?.onConfirm;
+                library.closeConfirm();
+                action?.();
+              }}
+            >
+              {library.confirm?.confirmLabel ?? 'OK'}
+            </Button>
+          </Dialog.Actions>
+        </Dialog>
+      </Portal>
     </Screen>
   );
 }

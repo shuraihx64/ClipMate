@@ -1,14 +1,23 @@
 ﻿import * as Clipboard from 'expo-clipboard';
 import { useCallback, useState } from 'react';
-import { Alert } from 'react-native';
 
 import { openVideo, shareVideo } from '@/features/saved/media-actions';
 import { useSavedVideos } from '@/features/saved/use-saved-videos';
 import type { DownloadJob } from '@/types/download';
 
+export type ConfirmDialogState = {
+  title: string;
+  message: string;
+  confirmLabel: string;
+  destructive?: boolean;
+  onConfirm: () => void;
+} | null;
+
 export interface SavedLibrary extends ReturnType<typeof useSavedVideos> {
   error: string | null;
   clearError: () => void;
+  confirm: ConfirmDialogState;
+  closeConfirm: () => void;
   play: (job: DownloadJob) => void;
   share: (job: DownloadJob) => void;
   copyUrl: (job: DownloadJob) => void;
@@ -19,6 +28,7 @@ export interface SavedLibrary extends ReturnType<typeof useSavedVideos> {
 export function useSavedLibrary(): SavedLibrary {
   const library = useSavedVideos();
   const [error, setError] = useState<string | null>(null);
+  const [confirm, setConfirm] = useState<ConfirmDialogState>(null);
 
   const play = useCallback((job: DownloadJob): void => {
     if (!job.fileUri) {
@@ -46,52 +56,42 @@ export function useSavedLibrary(): SavedLibrary {
       .catch(() => setError('Could not copy the link.'));
   }, []);
 
-  const confirmDelete = useCallback(
-    (job: DownloadJob): void => {
-      Alert.alert(
-        'Delete video?',
-        'The file is removed from your gallery and from Grabber. This cannot be undone.',
-        [
-          { text: 'Cancel', style: 'cancel' },
-          {
-            text: 'Delete',
-            style: 'destructive',
-            onPress: () => {
-              void library
-                .deleteVideo(job)
-                .then(() => setError(null))
-                .catch(() => setError('Could not delete the video.'));
-            },
-          },
-        ],
-      );
-    },
-    [library.deleteVideo],
-  );
+  const confirmDelete = useCallback((job: DownloadJob): void => {
+    setConfirm({
+      title: 'Delete video?',
+      message: 'The file is removed from your gallery and from Grabber. This cannot be undone.',
+      confirmLabel: 'Delete',
+      destructive: true,
+      onConfirm: () => {
+        void library
+          .deleteVideo(job)
+          .then(() => setError(null))
+          .catch(() => setError('Could not delete the video.'));
+      },
+    });
+  }, [library.deleteVideo]);
 
-  const confirmRemoveFromHistory = useCallback(
-    (job: DownloadJob): void => {
-      Alert.alert('Remove from history?', 'The video stays in your gallery.', [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Remove',
-          style: 'destructive',
-          onPress: () => {
-            void library
-              .removeFromHistory(job.id)
-              .then(() => setError(null))
-              .catch(() => setError('Could not update your history.'));
-          },
-        },
-      ]);
-    },
-    [library.removeFromHistory],
-  );
+  const confirmRemoveFromHistory = useCallback((job: DownloadJob): void => {
+    setConfirm({
+      title: 'Remove from history?',
+      message: 'The video stays in your gallery.',
+      confirmLabel: 'Remove',
+      destructive: true,
+      onConfirm: () => {
+        void library
+          .removeFromHistory(job.id)
+          .then(() => setError(null))
+          .catch(() => setError('Could not update your history.'));
+      },
+    });
+  }, [library.removeFromHistory]);
 
   return {
     ...library,
     error,
     clearError: () => setError(null),
+    confirm,
+    closeConfirm: () => setConfirm(null),
     play,
     share,
     copyUrl,
@@ -99,4 +99,3 @@ export function useSavedLibrary(): SavedLibrary {
     confirmRemoveFromHistory,
   };
 }
-

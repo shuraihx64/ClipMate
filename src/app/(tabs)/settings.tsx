@@ -5,7 +5,7 @@ import { SettingsContent } from '@/components/settings/settings-content';
 export default function SettingsScreen() {
   return (
     <Screen>
-      <AppHeader title="Settings" subtitle="Defaults for every download" />
+      <AppHeader title="Settings" />
       <SettingsContent />
     </Screen>
   );

@@ -29,15 +29,14 @@ import {
   Trash2,
   Type,
   Wifi,
-  X,
 } from 'lucide-react-native';
 import { useState } from 'react';
-import { Modal, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
+import { Button as PaperButton, Dialog, Portal } from 'react-native-paper';
 import { Switch } from '@/components/ui/switch';
 
 import { PickerRow, type PickerOption } from '@/components/settings/picker-row';
 import { SettingRow } from '@/components/settings/setting-row';
-import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Text } from '@/components/ui/text';
 import { useLibraryTotals } from '@/features/saved/use-library-totals';
@@ -98,49 +97,7 @@ const CONCURRENCY_PICKER_OPTIONS: readonly PickerOption<1 | 2 | 3>[] = [
   { value: 3, label: '3', hint: 'Three at once' },
 ];
 
-function ConfirmModal({
-  visible,
-  title,
-  message,
-  confirmLabel,
-  onConfirm,
-  onClose,
-  destructive = false,
-}: {
-  visible: boolean;
-  title: string;
-  message: string;
-  confirmLabel: string;
-  onConfirm: () => void;
-  onClose: () => void;
-  destructive?: boolean;
-}) {
-  const { palette } = useResolvedTheme();
-  return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable className="flex-1 items-center justify-center bg-black/60 px-6" onPress={onClose}>
-        <Pressable onPress={(e) => e.stopPropagation()} className="w-full rounded-card border border-line bg-surface p-5">
-          <View className="mb-4 gap-1">
-            <Text variant="section">{title}</Text>
-            <Text variant="caption" tone="muted">{message}</Text>
-          </View>
-          <View className="flex-row justify-end gap-2">
-            <Button label="Cancel" variant="ghost" onPress={onClose} />
-            <Button
-              label={confirmLabel}
-              variant={destructive ? 'secondary' : 'primary'}
-              onPress={() => {
-                onClose();
-                onConfirm();
-              }}
-              icon={destructive ? <Trash2 size={16} color={palette.fg} /> : undefined}
-            />
-          </View>
-        </Pressable>
-      </Pressable>
-    </Modal>
-  );
-}
+type ConfirmState = { title: string; message: string; confirmLabel: string; onConfirm: () => void; destructive?: boolean } | null;
 
 export function SettingsContent(): React.ReactElement {
   const router = useRouter();
@@ -162,7 +119,7 @@ export function SettingsContent(): React.ReactElement {
   const actions = useSettingsActions();
   const totals = useLibraryTotals();
   const engine = useEngineStatus();
-  const [confirm, setConfirm] = useState<{ title: string; message: string; confirmLabel: string; onConfirm: () => void } | null>(null);
+  const [confirm, setConfirm] = useState<ConfirmState>(null);
   const [checkingAppUpdate, setCheckingAppUpdate] = useState(false);
   const [checkingYtdlpUpdate, setCheckingYtdlpUpdate] = useState(false);
 
@@ -400,6 +357,7 @@ export function SettingsContent(): React.ReactElement {
                   title: 'Clear failed jobs?',
                   message: 'Failed and cancelled entries will be removed from Activity.',
                   confirmLabel: 'Clear',
+                  destructive: true,
                   onConfirm: () => void actions.clearFailedJobs(),
                 })
               }
@@ -414,6 +372,7 @@ export function SettingsContent(): React.ReactElement {
                   title: 'Clear saved history?',
                   message: 'History entries are removed from Grabber. Your video files stay in your gallery.',
                   confirmLabel: 'Clear',
+                  destructive: true,
                   onConfirm: () => void actions.clearSavedHistory(),
                 })
               }
@@ -434,29 +393,12 @@ export function SettingsContent(): React.ReactElement {
                   try {
                     const info = await checkAppUpdate();
                     if (!info.updateAvailable) {
-                      setConfirm({
-                        title: 'App is up to date',
-                        message: `You're on the latest version (${info.currentVersion}).`,
-                        confirmLabel: 'OK',
-                        onConfirm: () => undefined,
-                      });
+                      setConfirm({ title: 'App is up to date', message: `You're on the latest version (${info.currentVersion}).`, confirmLabel: 'OK', onConfirm: () => undefined });
                       return;
                     }
-                    setConfirm({
-                      title: 'App update available',
-                      message: `Current: ${info.currentVersion}\nLatest: ${info.latestVersion}`,
-                      confirmLabel: 'Open',
-                      onConfirm: () => {
-                        void Linking.openURL(info.url);
-                      },
-                    });
+                    setConfirm({ title: 'App update available', message: `Current: ${info.currentVersion}\nLatest: ${info.latestVersion}`, confirmLabel: 'Open', onConfirm: () => { void Linking.openURL(info.url); } });
                   } catch {
-                    setConfirm({
-                      title: 'Could not check for updates',
-                      message: 'Check your connection and try again.',
-                      confirmLabel: 'OK',
-                      onConfirm: () => undefined,
-                    });
+                    setConfirm({ title: 'Could not check for updates', message: 'Check your connection and try again.', confirmLabel: 'OK', onConfirm: () => undefined });
                   } finally {
                     setCheckingAppUpdate(false);
                   }
@@ -473,12 +415,7 @@ export function SettingsContent(): React.ReactElement {
                 if (checkingYtdlpUpdate) return;
                 const current = engine.info?.ytdlpVersion;
                 if (!current) {
-                  setConfirm({
-                    title: 'Engine not available',
-                    message: 'The download engine is not ready in this build.',
-                    confirmLabel: 'OK',
-                    onConfirm: () => undefined,
-                  });
+                  setConfirm({ title: 'Engine not available', message: 'The download engine is not ready in this build.', confirmLabel: 'OK', onConfirm: () => undefined });
                   return;
                 }
                 setCheckingYtdlpUpdate(true);
@@ -486,29 +423,12 @@ export function SettingsContent(): React.ReactElement {
                   try {
                     const info = await checkYtdlpUpdate(current);
                     if (!info.updateAvailable) {
-                      setConfirm({
-                        title: 'yt-dlp is up to date',
-                        message: `Installed version: ${info.currentVersion}`,
-                        confirmLabel: 'OK',
-                        onConfirm: () => undefined,
-                      });
+                      setConfirm({ title: 'yt-dlp is up to date', message: `Installed version: ${info.currentVersion}`, confirmLabel: 'OK', onConfirm: () => undefined });
                       return;
                     }
-                    setConfirm({
-                      title: 'yt-dlp update available',
-                      message: `Installed: ${info.currentVersion}\nLatest: ${info.latestVersion}\n\nIn-app yt-dlp updates are not installed automatically in this build. Open the release page to update the bundled engine in a new app build.`,
-                      confirmLabel: 'Open',
-                      onConfirm: () => {
-                        void Linking.openURL(info.url);
-                      },
-                    });
+                    setConfirm({ title: 'yt-dlp update available', message: `Installed: ${info.currentVersion}\nLatest: ${info.latestVersion}\n\nIn-app yt-dlp updates are not installed automatically in this build. Open the release page to update the bundled engine in a new app build.`, confirmLabel: 'Open', onConfirm: () => { void Linking.openURL(info.url); } });
                   } catch {
-                    setConfirm({
-                      title: 'Could not check yt-dlp updates',
-                      message: 'Check your connection and try again.',
-                      confirmLabel: 'OK',
-                      onConfirm: () => undefined,
-                    });
+                    setConfirm({ title: 'Could not check yt-dlp updates', message: 'Check your connection and try again.', confirmLabel: 'OK', onConfirm: () => undefined });
                   } finally {
                     setCheckingYtdlpUpdate(false);
                   }
@@ -528,17 +448,27 @@ export function SettingsContent(): React.ReactElement {
         </Section>
       </View>
 
-
-
-      <ConfirmModal
-        visible={!!confirm}
-        title={confirm?.title ?? ''}
-        message={confirm?.message ?? ''}
-        confirmLabel={confirm?.confirmLabel ?? 'Confirm'}
-        onClose={() => setConfirm(null)}
-        onConfirm={() => confirm?.onConfirm()}
-        destructive
-      />
+      <Portal>
+        <Dialog visible={!!confirm} onDismiss={() => setConfirm(null)}>
+          <Dialog.Title>{confirm?.title ?? ''}</Dialog.Title>
+          <Dialog.Content>
+            <Text variant="body" tone="muted">{confirm?.message ?? ''}</Text>
+          </Dialog.Content>
+          <Dialog.Actions>
+            <PaperButton onPress={() => setConfirm(null)}>Cancel</PaperButton>
+            <PaperButton
+              textColor={confirm?.destructive ? palette.danger : palette.primary}
+              onPress={() => {
+                const action = confirm?.onConfirm;
+                setConfirm(null);
+                action?.();
+              }}
+            >
+              {confirm?.confirmLabel ?? 'OK'}
+            </PaperButton>
+          </Dialog.Actions>
+        </Dialog>
+      </Portal>
     </ScrollView>
   );
 }
@@ -553,18 +483,5 @@ function Section({ label, children }: { label: string; children: React.ReactNode
     </View>
   );
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 

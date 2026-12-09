@@ -1,7 +1,8 @@
 ﻿import * as Clipboard from 'expo-clipboard';
 import { Check, Download, Music2, Video, X } from 'lucide-react-native';
 import { useCallback, useMemo, useState } from 'react';
-import { Modal, Pressable, View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import { Modal, Portal } from 'react-native-paper';
 
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -78,100 +79,120 @@ export function DownloadComposer() {
 
   const [url, setUrl] = useState('');
   const [mediaType, setMediaType] = useState<MediaType>('video');
-  const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [actionPhase, setActionPhase] = useState<'idle' | 'fetching' | 'starting' | 'downloading'>('idle');
+  const [message, setMessage] = useState<string | null>(null);
+  const [tone, setTone] = useState<'muted' | 'error'>('muted');
   const [pickerOpen, setPickerOpen] = useState(false);
   const [options, setOptions] = useState<QualityOption[]>([]);
   const [selectedFormatId, setSelectedFormatId] = useState<string | null>(null);
   const [pendingUrl, setPendingUrl] = useState<string | null>(null);
 
-  const handleSharedUrl = useCallback((shared: string) => {
-    setUrl(shared);
-    setError(null);
+  const handleSharedUrl = useCallback((sharedUrl: string) => {
+    setUrl(sharedUrl);
+    setMessage(null);
   }, []);
-
   useSharedUrl(handleSharedUrl);
 
-  const engineReady = status !== 'unavailable';
+  const engineReady = status === 'ready';
 
-  async function handlePaste() {
-    try {
-      const text = await Clipboard.getStringAsync();
-      if (!text) return;
-      setUrl(text);
-      setError(null);
-    } catch {
-      setError('Could not read the clipboard.');
-    }
-  }
+  const helper = useMemo(() => {
+    if (message) return message;
+    return null;
+  }, [message]);
 
-  async function handleSubmit() {
+  const handleSubmit = useCallback(async () => {
     const parsed = parseVideoUrl(url);
     if (!parsed.ok) {
-      setError(errorTitle(parsed.code));
+      setTone('error');
+      setMessage(parsed.code === 'INVALID_URL' ? 'Paste a valid https:// link.' : "That site or link isn't supported.");
       return;
     }
 
-    setError(null);
     setBusy(true);
+    setActionPhase('fetching');
+    setMessage(null);
     try {
       const extracted = await inspect(parsed.url);
       const opts = mediaType === 'audio' ? buildAudioOptions(extracted.formats) : buildVideoOptions(extracted.formats);
       if (opts.length === 0) {
-        setError(mediaType === 'audio' ? 'No audio formats found for this video.' : 'No video qualities found for this video.');
+        setTone('error');
+        setMessage(mediaType === 'audio' ? 'No audio formats found for this link.' : 'No downloadable video qualities found for this link.');
         return;
       }
-      const preferred =
-        mediaType === 'audio'
-          ? pickPreferredAudio(opts, preferredAudio)
-          : pickPreferredVideo(opts, preferredCeiling);
+      const preferred = mediaType === 'audio'
+        ? pickPreferredAudio(opts, String(preferredAudio))
+        : pickPreferredVideo(opts, preferredCeiling);
       setOptions(opts);
-      setSelectedFormatId(preferred?.formatId ?? opts[0]?.formatId ?? null);
+      setSelectedFormatId(preferred?.formatId ?? opts[0]!.formatId);
       setPendingUrl(parsed.url);
       setPickerOpen(true);
-    } catch (e) {
-      setError('Could not fetch available qualities. Check the link and try again.');
+    } catch (cause) {
+      setTone('error');
+      setMessage(cause instanceof Error && cause.message === 'ENGINE_UNAVAILABLE' ? 'The download engine is not ready in this build.' : 'Could not fetch available qualities. Try again.');
+    } finally {
+      setBusy(false);
+      setActionPhase((prev) => (prev === 'fetching' ? 'idle' : prev));
+    }
+  }, [url, inspect, mediaType, preferredAudio, preferredCeiling]);
+
+  const confirmDownload = useCallback(async () => {
+    if (!pendingUrl || !selectedFormatId) return;
+    setPickerOpen(false);
+    setBusy(true);
+    setActionPhase('starting');
+    try {
+      const outcome = await start(pendingUrl, preferredCeiling, container, mediaType, { formatId: selectedFormatId });
+      if (outcome.ok) {
+        setActionPhase('downloading');
+        setTone('muted');
+        setMessage('Download started. See progress below.');
+        setUrl('');
+      } else {
+        setTone('error');
+        setMessage(errorTitle(outcome.error.code));
+        setActionPhase('idle');
+      }
+    } catch {
+      setTone('error');
+      setMessage('Could not start download. Try again.');
+      setActionPhase('idle');
     } finally {
       setBusy(false);
     }
-  }
+  }, [pendingUrl, selectedFormatId, start, preferredCeiling, container, mediaType]);
 
-  async function confirmDownload() {
-    if (!pendingUrl || !selectedFormatId) return;
-    setBusy(true);
-    setPickerOpen(false);
-    const outcome = await start(pendingUrl, preferredCeiling, container, mediaType, { formatId: selectedFormatId });
-    setBusy(false);
-    if (!outcome.ok) {
-      setError(errorTitle(outcome.error.code));
-      return;
-    }
-    setUrl('');
-    setPendingUrl(null);
-    setSelectedFormatId(null);
-    setOptions([]);
-  }
+  const handlePaste = useCallback(async () => {
+    const text = await Clipboard.getStringAsync();
+    if (!text) return;
+    setUrl(text.trim());
+    setMessage(null);
+  }, []);
 
   return (
     <Card className="gap-3">
       <View className="gap-1">
-        <Text variant="section">Download media</Text>
-
+        <Text variant="section">Download a video</Text>
       </View>
 
       <UrlInput
         value={url}
         onChangeText={(next) => {
           setUrl(next);
-          if (error) setError(null);
+          setMessage(null);
+          setTone('muted');
+          if (actionPhase === 'downloading') setActionPhase('idle');
         }}
         onPastePress={handlePaste}
         onClearPress={() => {
           setUrl('');
-          setError(null);
+          setMessage(null);
+          setTone('muted');
+          if (actionPhase === 'downloading') setActionPhase('idle');
         }}
-        error={error}
-        onSubmitEditing={handleSubmit}
+        placeholder="Paste a video or audio link"
+        error={tone === 'error' ? (helper ?? undefined) : undefined}
+        onSubmitEditing={() => void handleSubmit()}
         editable={!busy}
       />
 
@@ -194,16 +215,26 @@ export function DownloadComposer() {
       />
 
       <Button
-        label={busy ? 'Fetching qualities…' : mediaType === 'audio' ? 'Download audio' : 'Download video'}
-        onPress={handleSubmit}
+        label={
+          actionPhase === 'fetching'
+            ? 'Fetching qualities...'
+            : actionPhase === 'starting'
+              ? 'Start downloading'
+              : actionPhase === 'downloading'
+                ? 'Downloading'
+                : mediaType === 'audio'
+                  ? 'Download audio'
+                  : 'Download video'
+        }
+        onPress={() => void handleSubmit()}
         loading={busy}
-        disabled={!engineReady || url.trim().length === 0}
+        disabled={!engineReady || (actionPhase === 'idle' ? url.trim().length === 0 : true)}
         icon={<Download size={18} color="#FFFFFF" />}
       />
 
-      <Modal visible={pickerOpen} transparent animationType="fade" onRequestClose={() => setPickerOpen(false)}>
-        <Pressable className="flex-1 justify-end bg-black/60" onPress={() => setPickerOpen(false)}>
-          <Pressable onPress={(e) => e.stopPropagation()} className="rounded-t-card border-t border-line bg-surface px-5 pb-8 pt-4">
+      <Portal>
+        <Modal visible={pickerOpen} onDismiss={() => setPickerOpen(false)} contentContainerStyle={{ marginTop: 'auto' }}>
+          <View className="rounded-t-card border-t border-line bg-surface px-5 pb-8 pt-4">
             <View className="mb-3 flex-row items-center justify-between">
               <View>
                 <Text variant="section">{mediaType === 'audio' ? 'Select audio quality' : 'Select video quality'}</Text>
@@ -243,9 +274,9 @@ export function DownloadComposer() {
             <View className="mt-4">
               <Button label="Download" onPress={() => void confirmDownload()} icon={<Download size={18} color="#FFFFFF" />} />
             </View>
-          </Pressable>
-        </Pressable>
-      </Modal>
+          </View>
+        </Modal>
+      </Portal>
     </Card>
   );
 }
@@ -272,8 +303,4 @@ function pickPreferredAudio(options: QualityOption[], preferred: string): Qualit
   }
   return best ?? options[0];
 }
-
-
-
-
 

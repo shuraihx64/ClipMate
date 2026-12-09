@@ -1,4 +1,4 @@
-import { ClipboardPaste, X } from 'lucide-react-native';
+﻿import { ClipboardPaste, Link2, X } from 'lucide-react-native';
 import { Pressable, TextInput, View, type TextInputProps } from 'react-native';
 
 import { Text } from '@/components/ui/text';
@@ -41,6 +41,7 @@ export function UrlInput({
           disabled && 'opacity-60',
         )}
       >
+        <Link2 size={16} color={palette.fgMuted} />
         <TextInput
           accessibilityLabel="Video link"
           accessibilityHint="Paste a public Facebook or TikTok video URL"
@@ -54,7 +55,7 @@ export function UrlInput({
           keyboardType="url"
           textContentType="URL"
           returnKeyType="go"
-          className="min-h-[48px] flex-1 py-3 text-sm text-fg"
+          className="min-h-[48px] flex-1 py-3 text-[15px] text-fg"
           {...props}
         />
         {value.length > 0 ? (
@@ -62,7 +63,7 @@ export function UrlInput({
             accessibilityRole="button"
             accessibilityLabel="Clear link"
             hitSlop={8}
-            onPress={onClearPress}
+            onPress={onClearPress ?? (() => onChangeText(''))}
             className="p-1"
           >
             <X size={18} color={palette.fgMuted} />
@@ -87,3 +88,5 @@ export function UrlInput({
     </View>
   );
 }
+
+

@@ -1,14 +1,14 @@
-﻿import { Tabs } from 'expo-router';
-import { FolderDown, House, Settings } from 'lucide-react-native';
+import { Tabs } from 'expo-router';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import type React from 'react';
 import type { ColorValue } from 'react-native';
 
 import { GrabberTabBar } from '@/components/navigation/grabber-tab-bar';
 import { useResolvedTheme } from '@/lib/theme/use-resolved-theme';
 
-type IconComponent = typeof House;
+type IoniconName = React.ComponentProps<typeof Ionicons>['name'];
 
-function tabOptions(label: string, Icon: IconComponent) {
+function tabOptions(label: string, icon: IoniconName, activeIcon: IoniconName) {
   return {
     title: label,
     tabBarLabel: label,
@@ -20,10 +20,10 @@ function tabOptions(label: string, Icon: IconComponent) {
       focused: boolean;
       size: number;
     }): React.ReactElement => (
-      <Icon
+      <Ionicons
+        name={focused ? activeIcon : icon}
         size={focused ? 22 : 20}
         color={typeof color === 'string' ? color : undefined}
-        strokeWidth={focused ? 2.6 : 2.2}
       />
     ),
   };
@@ -42,10 +42,9 @@ export default function TabsLayout() {
         sceneStyle: { backgroundColor: palette.bg },
       }}
     >
-      <Tabs.Screen name="index" options={tabOptions('Home', House)} />
-      <Tabs.Screen name="saved" options={tabOptions('Saved', FolderDown)} />
-      <Tabs.Screen name="settings" options={tabOptions('Settings', Settings)} />
+      <Tabs.Screen name="index" options={tabOptions('Home', 'home-outline', 'home')} />
+      <Tabs.Screen name="saved" options={tabOptions('Saved', 'folder-outline', 'folder')} />
+      <Tabs.Screen name="settings" options={tabOptions('Settings', 'settings-outline', 'settings')} />
     </Tabs>
   );
 }
-

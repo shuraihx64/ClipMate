@@ -1,8 +1,9 @@
-import { Download } from 'lucide-react-native';
+import { Image } from 'expo-image';
 import { View } from 'react-native';
 
 import { Text } from '@/components/ui/text';
-import { useResolvedTheme } from '@/lib/theme/use-resolved-theme';
+
+const HEADER_LOGO = require('../../../assets/images/icon.png');
 
 export interface AppHeaderProps {
   title: string;
@@ -12,12 +13,15 @@ export interface AppHeaderProps {
 }
 
 export function AppHeader({ title, subtitle, accessory }: AppHeaderProps) {
-  const { palette } = useResolvedTheme();
-
   return (
-    <View className="flex-row items-center gap-3 pb-5 pt-2">
-      <View className="h-11 w-11 items-center justify-center rounded-control bg-primary">
-        <Download size={22} color={palette.onPrimary} strokeWidth={2.5} />
+    <View className="flex-row items-center gap-3 pb-3 pt-4">
+      <View className="h-11 w-11 overflow-hidden rounded-control">
+        <Image
+          source={HEADER_LOGO}
+          style={{ width: '100%', height: '100%' }}
+          contentFit="cover"
+          accessibilityIgnoresInvertColors
+        />
       </View>
       <View className="flex-1">
         <Text variant="title" accessibilityRole="header">

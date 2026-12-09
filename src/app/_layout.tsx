@@ -10,8 +10,9 @@ import {
 import { DarkTheme, DefaultTheme, Slot, ThemeProvider as NavigationThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
 import { View } from 'react-native';
+import { MD3DarkTheme, MD3LightTheme, PaperProvider } from 'react-native-paper';
 
 import { Text } from '@/components/ui/text';
 import { useAppBootstrap } from '@/hooks/use-app-bootstrap';
@@ -23,7 +24,7 @@ SplashScreen.preventAutoHideAsync().catch(() => {
 });
 
 export default function RootLayout() {
-  const { isDark } = useResolvedTheme();
+  const { isDark, palette } = useResolvedTheme();
   const bootstrap = useAppBootstrap();
   const [fontsLoaded] = useFonts({
     Inter_400Regular,
@@ -38,25 +39,60 @@ export default function RootLayout() {
     SplashScreen.hideAsync().catch(() => undefined);
   }, [bootstrap.status, fontsLoaded]);
 
+  const paperTheme = useMemo(() => {
+    const base = isDark ? MD3DarkTheme : MD3LightTheme;
+    return {
+      ...base,
+      colors: {
+        ...base.colors,
+        primary: palette.primary,
+        background: palette.bg,
+        surface: palette.surface,
+        surfaceVariant: palette.surfaceAlt,
+        outline: palette.line,
+        onSurface: palette.fg,
+        onSurfaceVariant: palette.fgMuted,
+        error: palette.danger,
+        // Themed scrim (same theme color) instead of default black overlay.
+        backdrop: palette.bg + 'B3',
+        elevation: {
+          ...base.colors.elevation,
+          level0: palette.surface,
+          level1: palette.surface,
+          level2: palette.surface,
+          level3: palette.surface,
+          level4: palette.surface,
+          level5: palette.surface,
+        },
+      },
+    };
+  }, [isDark, palette]);
+
+  const navTheme = isDark ? DarkTheme : DefaultTheme;
+
   return (
     <ThemeProvider>
-      <NavigationThemeProvider value={isDark ? DarkTheme : DefaultTheme}>
-        <StatusBar style={isDark ? 'light' : 'dark'} />
-        {bootstrap.status === 'failed' ? (
-          <View className="flex-1 items-center justify-center gap-3 bg-bg px-8">
-            <Text variant="section" className="text-center">
-              Grabber could not start
-            </Text>
-            <Text variant="body" tone="muted" className="text-center">
-              {bootstrap.message}
-            </Text>
-          </View>
-        ) : bootstrap.status === 'ready' && fontsLoaded ? (
-          <Slot />
-        ) : (
-          <View className="flex-1 bg-bg" />
-        )}
-      </NavigationThemeProvider>
+      <PaperProvider theme={paperTheme}>
+        <NavigationThemeProvider value={navTheme}>
+          <StatusBar style={isDark ? 'light' : 'dark'} />
+          {bootstrap.status === 'failed' ? (
+            <View className="flex-1 items-center justify-center gap-3 bg-bg px-8">
+              <Text variant="section" className="text-center">
+                Grabber could not start
+              </Text>
+              <Text variant="body" tone="muted" className="text-center">
+                {bootstrap.message}
+              </Text>
+            </View>
+          ) : bootstrap.status === 'ready' && fontsLoaded ? (
+            <Slot />
+          ) : (
+            <View className="flex-1 bg-bg" />
+          )}
+        </NavigationThemeProvider>
+      </PaperProvider>
     </ThemeProvider>
   );
 }
+
+
