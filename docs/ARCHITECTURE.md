@@ -133,12 +133,14 @@ Boot order, as implemented in `src/hooks/use-app-bootstrap.ts`:
 4. Ask the native module which jobs it still owns (`getJob`).
 5. Two outcomes are implemented:
    - worker still owns the job → adopt its status and its events;
-   - no worker (process died, app updated) → `failed` + `INTERRUPTED`, with copy that offers Retry.
+   - no worker (process died, app updated) → `paused` + `INTERRUPTED`, with a Resume action.
 6. Only then render the app. A stale percentage is never shown as an active download.
 
-Resume from a `.part` file is not implemented; the native module deletes temp files when a job ends.
-Orphan temp files are therefore bounded by that cleanup, and a `COMPLETED` row whose URI no longer
-resolves surfaces through the Saved screen's play/delete actions rather than a silent failure.
+Paused and interrupted jobs keep their temp directory, so Resume continues from the `.part` files
+that yt-dlp left behind. Completed jobs and explicit cancellations delete their temp directory; the
+native engine also prunes directories untouched for seven days. A `COMPLETED` row whose URI no
+longer resolves surfaces through the Saved screen's play/delete actions rather than a silent
+failure.
 
 ## 8. Error model
 

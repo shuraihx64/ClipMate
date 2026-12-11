@@ -63,7 +63,8 @@ for the current extraction** — never persist it and reuse it across downloads,
 extractor-specific and change.
 
 Metadata kept: id, title, description (truncated), thumbnail URL, duration, uploader, platform,
-webpage URL. Missing fields are `null`, never `undefined` (avoids JSON round-trip loss).
+webpage URL and chapters (`startTime`, `endTime`, `title`). Missing fields are `null`, never
+`undefined` (avoids JSON round-trip loss).
 
 ## 4. Format selection
 
@@ -130,8 +131,15 @@ Key options, as implemented in `clipmate/downloader.py`:
 | `progress_hooks` | one hook → `EngineControl.onProgress(json)` |
 | `quiet`, `no_warnings`, `noprogress` | true (the app surfaces errors itself) |
 
-Not wired yet: subtitles, thumbnail embedding and metadata embedding. The Settings rows exist but
-the engine ignores them; do not claim they work until they are implemented and tested.
+After the streams finish, the native module runs one FFmpeg `-c copy` pass that can embed chapters
+(from a generated `ffmetadata` file), title/artist/comment tags, subtitles (`mov_text` in MP4) and
+cover art (re-encoded to MJPEG, because yt-dlp often saves WebP and the MP4/Matroska muxers reject
+WebP artwork). Each extra is optional: a failing extra is retried with fewer extras, so a subtitle
+or cover-art problem cannot silently remove chapters. Audio-only selections take the same pass with
+their audio file as the source.
+
+Chapters are normalised in `extractor.py`: extractors are not required to provide `end_time` (YouTube
+usually omits it), so a missing end is derived from the next chapter or the video duration.
 
 Cookie handling: **none**. No authentication, no cookie import. Login-walled content fails with
 `LOGIN_REQUIRED`.
@@ -166,18 +174,26 @@ type DownloadProgress = {
 | Case | Behaviour |
 |---|---|
 | User cancel | set cooperative flag checked by the Python progress hook → job closes as `cancelled` → temp deleted |
-| Network loss | retryable `NETWORK_UNAVAILABLE`; temp deleted, so Retry starts fresh |
-| Disk full | `DISK_FULL`, temp deleted, no partial publish |
+| Pause | same flag plus `pauseRequested`; job closes as `paused` and the `video.*`/`audio.*` files (including `.part`) are kept |
+| Network loss | retryable `NETWORK_UNAVAILABLE`; partial streams kept for Retry/Resume |
+| Disk full | `DISK_FULL`, partial streams kept, no partial publish |
 | Extractor error | map to `VIDEO_UNAVAILABLE` / `LOGIN_REQUIRED` / `EXTRACT_FAILED` |
-| Merge failure | `MERGE_FAILED`; the separate streams are deleted with the temp directory |
-| Process killed | on next start, the row is non-terminal but `getJob()` returns `null` → `FAILED(INTERRUPTED)` |
+| Merge failure | `MERGE_FAILED`; the separate stream files are kept so Retry can retry the merge without re-downloading |
+| Process killed | on next start, the row is non-terminal but `getJob()` returns `null` → `paused` + `INTERRUPTED`, partial temp files kept |
 | App updated mid-job | same as above; a stale progress value is never shown as active |
 | Duplicate submit | existing active job for canonical URL → `DUPLICATE_JOB`, no enqueue |
 
-Resume is **not implemented**. yt-dlp's `continuedl` is enabled, but the module deletes its temp
-directory in a `finally` block, so a failed or cancelled job starts from scratch. `PAUSED` exists in
-the status vocabulary for a future resume feature; nothing currently writes it. Until resume is
-proven per format, the only action offered is Retry.
+Resume is implemented for both single-stream and split video+audio jobs. A paused/failed job keeps
+its temp directory; Retry/Resume re-extracts, then yt-dlp opens the existing `.part` file and
+continues from its current length (`continuedl`). The Kotlin state is seeded with the persisted byte
+count and Python reports the bytes already on disk before the first network hook, so the UI never
+flashes 0% and the DB is never overwritten with a zeroed value. A stream that finished before the
+pause is skipped by yt-dlp and counted from its real file size, so a merged job's percentage stays
+monotonic across a pause in the audio stream.
+
+Only completed jobs and user cancellations delete their temp directory. Paused/failed/interrupted
+jobs keep it; the engine prunes directories untouched for seven days so dismissed jobs cannot grow
+the cache without bound.
 
 Atomicity: the merged output is validated (readable, size > 0, expected stream present) **before**
 MediaStore publication, and the job only becomes `COMPLETED` after publication returns a URI.

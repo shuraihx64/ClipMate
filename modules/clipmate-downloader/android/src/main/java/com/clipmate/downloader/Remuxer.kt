@@ -14,7 +14,28 @@ internal data class RemuxOptions(
   val title: String? = null,
   val artist: String? = null,
   val comment: String? = null,
-)
+  /**
+   * Output video-stream index the attached picture will occupy: `1` when the
+   * source already has a video stream, `0` for audio-only files.
+   */
+  val thumbnailIndex: Int = 1,
+) {
+  val hasExtras: Boolean
+    get() = chaptersFile != null ||
+      subtitleFile != null ||
+      thumbnailFile != null ||
+      !title.isNullOrBlank() ||
+      !artist.isNullOrBlank() ||
+      !comment.isNullOrBlank()
+
+  fun withoutThumbnail(): RemuxOptions = copy(thumbnailFile = null)
+
+  fun withoutSubtitles(): RemuxOptions = copy(subtitleFile = null)
+
+  fun withoutChapters(): RemuxOptions = copy(chaptersFile = null)
+
+  fun withoutTags(): RemuxOptions = copy(title = null, artist = null, comment = null)
+}
 
 /**
  * FFmpeg remuxing/post-processing.
@@ -53,7 +74,9 @@ internal object Remuxer {
     var thumbnailInput: Int? = null
 
     options.chaptersFile?.takeIf { it.exists() }?.let {
-      args += listOf("-i", it.absolutePath)
+      // The demuxer has no reliable extension; be explicit instead of relying
+      // on probe detection inside the bundled FFmpeg build.
+      args += listOf("-f", "ffmetadata", "-i", it.absolutePath)
       chaptersInput = nextInput++
     }
     options.subtitleFile?.takeIf { it.exists() }?.let {
@@ -68,14 +91,16 @@ internal object Remuxer {
     args += listOf("-map", "0:v:0", "-map", "1:a:0")
     subtitleInput?.let { args += listOf("-map", "$it:0?") }
     thumbnailInput?.let { args += listOf("-map", "$it:0") }
-    chaptersInput?.let { args += listOf("-map_metadata", "$it", "-map_chapters", "$it") }
+    // Chapters come from the ffmetadata input. Global metadata is left alone so
+    // the chapter pass cannot wipe the tags copied from the media streams.
+    chaptersInput?.let { args += listOf("-map_chapters", "$it") }
 
     args += listOf("-c:v", "copy", "-c:a", "copy")
     subtitleInput?.let {
       val ext = output.extension.lowercase()
       args += listOf("-c:s", if (ext == "mp4" || ext == "m4v" || ext == "mov") "mov_text" else "copy")
     }
-    thumbnailInput?.let { args += listOf("-c:v:1", "copy", "-disposition:v:1", "attached_pic") }
+    thumbnailInput?.let { addAttachedPicture(args, options) }
     addMetadata(args, options)
 
     args += output.absolutePath
@@ -96,7 +121,7 @@ internal object Remuxer {
     var thumbnailInput: Int? = null
 
     options.chaptersFile?.takeIf { it.exists() }?.let {
-      args += listOf("-i", it.absolutePath)
+      args += listOf("-f", "ffmetadata", "-i", it.absolutePath)
       chaptersInput = nextInput++
     }
     options.subtitleFile?.takeIf { it.exists() }?.let {
@@ -111,21 +136,32 @@ internal object Remuxer {
     args += listOf("-map", "0")
     subtitleInput?.let { args += listOf("-map", "$it:0?") }
     thumbnailInput?.let { args += listOf("-map", "$it:0") }
-    chaptersInput?.let { args += listOf("-map_metadata", "$it", "-map_chapters", "$it") }
+    chaptersInput?.let { args += listOf("-map_chapters", "$it") }
 
     args += listOf("-c", "copy")
     subtitleInput?.let {
       val ext = output.extension.lowercase()
       args += listOf("-c:s", if (ext == "mp4" || ext == "m4v" || ext == "mov") "mov_text" else "copy")
     }
-    thumbnailInput?.let {
-      // When source already has video, attached pic becomes another video stream.
-      args += listOf("-c:v:1", "copy", "-disposition:v:1", "attached_pic")
-    }
+    thumbnailInput?.let { addAttachedPicture(args, options) }
     addMetadata(args, options)
 
     args += output.absolutePath
     execute(args.toTypedArray(), "processing the file")
+  }
+
+  /**
+   * Attached artwork is re-encoded to MJPEG instead of copied: yt-dlp often
+   * saves the thumbnail as WebP and both the MP4 and Matroska muxers reject
+   * WebP cover art with `-c copy`. That failure used to abort the whole
+   * chapter/metadata pass. The media streams are still copied untouched.
+   */
+  private fun addAttachedPicture(args: MutableList<String>, options: RemuxOptions) {
+    val index = options.thumbnailIndex.coerceAtLeast(0)
+    args += listOf(
+      "-c:v:$index", "mjpeg",
+      "-disposition:v:$index", "attached_pic",
+    )
   }
 
   private fun addMetadata(args: MutableList<String>, options: RemuxOptions) {

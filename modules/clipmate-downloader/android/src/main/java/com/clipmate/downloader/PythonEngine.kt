@@ -32,6 +32,8 @@ internal data class Request(
   val thumbnailUrl: String? = null,
   val webpageUrl: String? = null,
   val maxConcurrent: Int,
+  /** Bytes persisted for a resume/retry; seeds live progress only. */
+  val resumeBytes: Double = 0.0,
   val wifiOnly: Boolean = false,
   val downloadSubtitles: Boolean = false,
   val includeChapters: Boolean = true,
@@ -141,13 +143,42 @@ internal class PythonEngine(
     validate(request)
     pruneIfNeeded()
 
+    pruneStaleTempDirs()
+
     lateinit var state: JobState
     val control = EngineControl { json -> onPythonProgress(state, json) }
     state = JobState(request.jobId, request.title, control)
+    // Keep the UI at the persisted byte count until Python reports the real
+    // on-disk total; otherwise the first progress event would show 0%.
+    state.downloadedBytes = request.resumeBytes
 
     val existing = jobs[request.jobId]
     if (existing != null) {
       if (existing.status in setOf("completed", "failed", "cancelled", "paused")) {
+        jobs.remove(request.jobId, existing)
+      } else if (existing.pauseRequested) {
+        // Pause flips the flag before the Python worker has finished unwinding.
+        // A fast Resume must wait for that worker instead of racing it, or the
+        // new attempt would be rejected as a duplicate while the old one is
+        // still closing its partial files.
+        val deadline = System.currentTimeMillis() + 5_000
+        while (
+          jobs[request.jobId] === existing &&
+          existing.status !in setOf("paused", "cancelled", "failed", "completed") &&
+          System.currentTimeMillis() < deadline
+        ) {
+          try {
+            Thread.sleep(25)
+          } catch (_: InterruptedException) {
+            break
+          }
+        }
+        if (
+          jobs[request.jobId] === existing &&
+          existing.status !in setOf("paused", "cancelled", "failed", "completed")
+        ) {
+          throw EngineException("DUPLICATE_JOB", "Job ${request.jobId} is still stopping.")
+        }
         jobs.remove(request.jobId, existing)
       } else {
         throw EngineException("DUPLICATE_JOB", "Job ${request.jobId} is already running.")
@@ -169,7 +200,16 @@ internal class PythonEngine(
   }
 
   fun cancel(jobId: String) {
-    jobs[jobId]?.control?.cancel()
+    val state = jobs[jobId]
+    state?.control?.cancel()
+    // A paused/failed job has no live worker, so nothing else would clean the
+    // partial files it kept for Resume. An active job is cleaned by its own
+    // `finally` once the cooperative cancel unwinds.
+    if (state != null && state.status in setOf("paused", "failed", "cancelled", "completed")) {
+      runCatching {
+        File(context.cacheDir, "downloads/$jobId").deleteRecursively()
+      }
+    }
   }
 
   fun pause(jobId: String) {
@@ -188,6 +228,9 @@ internal class PythonEngine(
   private fun runJob(state: JobState, request: Request) {
     val tempDir = File(context.cacheDir, "downloads/${state.id}")
     val control = state.control
+    // A failed job keeps its partial streams for Retry. A pause is recognised
+    // through `state.pauseRequested`, so the partial files survive too.
+    var keepTempDir = false
 
     gate.acquireUninterruptibly()
     try {
@@ -238,10 +281,7 @@ internal class PythonEngine(
         )
       }
 
-      val videoPath = data.optString("videoPath", "")
-      if (videoPath.isBlank()) {
-        throw EngineException("EXTRACT_FAILED", "The extractor produced no video stream.")
-      }
+      val videoPath = data.optString("videoPath", "").ifBlank { null }
       val audioPath = if (data.isNull("audioPath")) {
         null
       } else {
@@ -249,6 +289,14 @@ internal class PythonEngine(
       }
       val subtitlePath = data.optString("subtitlePath", "").ifBlank { null }
       val thumbnailPath = data.optString("thumbnailPath", "").ifBlank { null }
+      val hasVideo = videoPath != null
+
+      // Audio-only selections have no video stream; the audio file is the
+      // finished media and must still go through the extras pass.
+      val primaryPath = videoPath ?: audioPath
+      if (primaryPath == null) {
+        throw EngineException("EXTRACT_FAILED", "The extractor produced no media stream.")
+      }
 
       if (control.isCancelled()) {
         finishCancelled(state)
@@ -256,7 +304,8 @@ internal class PythonEngine(
       }
 
       val chaptersFile = if (request.includeChapters) writeChaptersFile(tempDir, request.chapters) else null
-      val subtitleFile = if (request.downloadSubtitles) subtitlePath?.let(::File) else null
+      // Subtitles are meaningless on an audio-only file and can fail the muxer.
+      val subtitleFile = if (request.downloadSubtitles && hasVideo) subtitlePath?.let(::File) else null
       val thumbnailFile = if (request.embedThumbnail) thumbnailPath?.let(::File) else null
       val remuxOptions = RemuxOptions(
         chaptersFile = chaptersFile,
@@ -265,25 +314,19 @@ internal class PythonEngine(
         title = if (request.embedMetadata) request.title else null,
         artist = if (request.embedMetadata) request.uploader else null,
         comment = if (request.embedMetadata) request.webpageUrl ?: request.url else null,
+        // With `-map 0`, an audio-only source maps the cover art as the first
+        // video stream; a video source keeps it after the real video stream.
+        thumbnailIndex = if (hasVideo) 1 else 0,
       )
-      val needsPostProcess = chaptersFile != null || subtitleFile != null || thumbnailFile != null || request.embedMetadata
 
-      val output: File = if (audioPath != null) {
+      val output: File = if (hasVideo && audioPath != null) {
         transition(state, "merging", emitProgress = true)
-        mergeWithFallback(request.container, File(videoPath), File(audioPath), tempDir, remuxOptions)
+        mergeWithFallback(request.container, File(videoPath!!), File(audioPath), tempDir, remuxOptions)
       } else {
-        val source = File(videoPath)
-        if (needsPostProcess) {
+        val source = File(primaryPath)
+        if (remuxOptions.hasExtras) {
           transition(state, "merging", emitProgress = true)
-          try {
-            val remuxed = File(tempDir, "processed.${MediaPublisher.extensionOf(source)}")
-            Remuxer.remux(source, remuxed, remuxOptions)
-            validateOutput(remuxed)
-            remuxed
-          } catch (_: Throwable) {
-            // Post-processing is best-effort; keep the downloaded file.
-            source
-          }
+          postProcess(source, tempDir, remuxOptions)
         } else {
           source
         }
@@ -320,6 +363,7 @@ internal class PythonEngine(
       if (control.isCancelled()) {
         finishCancelled(state)
       } else {
+        keepTempDir = true
         Log.w(TAG, "Job ${state.id} failed: ${error.code}")
         state.status = "failed"
         state.finishedAt = System.currentTimeMillis()
@@ -331,15 +375,24 @@ internal class PythonEngine(
         )
       }
     } finally {
-      runCatching { tempDir.deleteRecursively() }
+      // Cancelled (not paused) and completed jobs own no resumable bytes.
+      if (!keepTempDir && !state.pauseRequested) {
+        runCatching { tempDir.deleteRecursively() }
+      }
       gate.release()
       syncForegroundService()
     }
   }
 
   /**
-   * MP4 cannot hold every codec pair with `-c copy`; when it fails the same
-   * streams are remuxed into MKV rather than re-encoded.
+   * Combines the two streams and embeds the optional extras.
+   *
+   * A single FFmpeg invocation carries video, audio, chapters, subtitles,
+   * cover art and tags. If any *extra* fails, the whole invocation used to be
+   * retried as a plain merge, silently dropping chapters. Instead the attempt
+   * ladder degrades one extra at a time so the download survives while the
+   * chapters keep their best chance. MP4 is still retried as MKV, because
+   * `-c copy` cannot put every codec pair inside MP4.
    */
   private fun mergeWithFallback(
     container: String,
@@ -348,37 +401,119 @@ internal class PythonEngine(
     tempDir: File,
     options: RemuxOptions = RemuxOptions(),
   ): File {
-    val first = File(tempDir, "merged.$container")
-    try {
-      Remuxer.merge(video, audio, first, options)
-      validateOutput(first)
-      return first
-    } catch (cause: EngineException) {
-      // If extras caused failure, try plain merge first so download still completes.
-      val hasExtras = options.chaptersFile != null || options.subtitleFile != null || options.thumbnailFile != null || options.title != null || options.artist != null || options.comment != null
-      if (hasExtras) {
+    val targets = if (container == "mp4") listOf("mp4", "mkv") else listOf(container)
+    var lastError: Throwable? = null
+
+    for ((attempt, candidate) in fallbackOptions(options).withIndex()) {
+      for (target in targets) {
         try {
-          val plain = File(tempDir, "merged.plain.$container")
-          Remuxer.merge(video, audio, plain, RemuxOptions())
-          validateOutput(plain)
-          return plain
-        } catch (_: Throwable) {
-          // fall through
+          val output = File(tempDir, "merged-$attempt.$target")
+          Remuxer.merge(video, audio, output, candidate)
+          validateOutput(output)
+          if (attempt > 0) {
+            Log.w(TAG, "Combined streams with reduced extras after an earlier attempt failed.")
+          }
+          return output
+        } catch (t: Throwable) {
+          lastError = t
+          Log.w(TAG, "Merge attempt $attempt/$target failed: ${t.message?.take(200)}")
         }
       }
-      if (container == "mp4") {
-        val fallback = File(tempDir, "merged.mkv")
-        Remuxer.merge(video, audio, fallback, if (hasExtras) options else RemuxOptions())
-        validateOutput(fallback)
-        return fallback
-      }
-      throw cause
     }
+
+    val failure = lastError
+    if (failure is EngineException) throw failure
+    throw EngineException(
+      "MERGE_FAILED",
+      failure?.message ?: "FFmpeg could not combine the streams.",
+    )
+  }
+
+  /**
+   * Applies chapters/tags/subtitles/cover art to a single file. Failures are
+   * retried with fewer extras; the downloaded file is only kept untouched as
+   * the last resort, never as the first silent answer.
+   */
+  private fun postProcess(source: File, tempDir: File, options: RemuxOptions): File {
+    val extension = MediaPublisher.extensionOf(source)
+    var lastError: Throwable? = null
+
+    for ((attempt, candidate) in fallbackOptions(options).withIndex()) {
+      if (!candidate.hasExtras) break
+      try {
+        val output = File(tempDir, "processed-$attempt.$extension")
+        Remuxer.remux(source, output, candidate)
+        validateOutput(output)
+        if (attempt > 0) {
+          Log.w(TAG, "Post-processed with reduced extras after an earlier attempt failed.")
+        }
+        return output
+      } catch (t: Throwable) {
+        lastError = t
+        Log.w(TAG, "Post-process attempt $attempt failed: ${t.message?.take(200)}")
+      }
+    }
+
+    Log.w(
+      TAG,
+      "Keeping the downloaded file without extras: ${lastError?.message?.take(200) ?: "no extras"}",
+    )
+    return source
+  }
+
+  /**
+   * Ordered retries for the extras pass. Chapters are the primary extra, so
+   * they are the last thing dropped; a plain pass is always the final attempt.
+   */
+  private fun fallbackOptions(options: RemuxOptions): List<RemuxOptions> {
+    if (!options.hasExtras) return listOf(RemuxOptions())
+
+    val attempts = mutableListOf(options)
+    var current = options
+
+    if (current.thumbnailFile != null) {
+      current = current.withoutThumbnail()
+      attempts += current
+    }
+    if (current.subtitleFile != null) {
+      current = current.withoutSubtitles()
+      attempts += current
+    }
+    if (current.title != null || current.artist != null || current.comment != null) {
+      current = current.withoutTags()
+      attempts += current
+    }
+    if (current.chaptersFile != null) {
+      current = current.withoutChapters()
+      attempts += current
+    }
+    if (current.hasExtras) {
+      attempts += RemuxOptions()
+    }
+    return attempts
   }
 
   private fun validateOutput(file: File) {
     if (!file.exists() || file.length() <= 0L) {
       throw EngineException("MERGE_FAILED", "FFmpeg produced no output file.")
+    }
+  }
+
+  /**
+   * Paused/failed jobs keep their `video.*`/`audio.*` partial files so yt-dlp
+   * can continue them. Stale directories (a week without a write) are removed
+   * so dismissed jobs and abandoned retries cannot grow the cache forever.
+   */
+  private fun pruneStaleTempDirs(maxAgeMs: Long = 7L * 24 * 60 * 60 * 1000) {
+    val root = File(context.cacheDir, "downloads")
+    val cutoff = System.currentTimeMillis() - maxAgeMs
+    root.listFiles()?.forEach { entry ->
+      // Never touch a directory the engine still owns (for example a paused
+      // job the user is about to resume).
+      if (jobs.containsKey(entry.name)) return@forEach
+      if (entry.isDirectory && entry.lastModified() < cutoff) {
+        runCatching { entry.deleteRecursively() }
+      }
     }
   }
 

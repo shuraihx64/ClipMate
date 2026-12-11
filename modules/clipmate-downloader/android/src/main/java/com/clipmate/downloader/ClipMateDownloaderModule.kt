@@ -94,6 +94,7 @@ class ClipMateDownloaderModule : Module() {
     val thumbnailUrl = text("thumbnailUrl")?.takeIf { it.isNotEmpty() }
     val webpageUrl = text("webpageUrl")?.takeIf { it.isNotEmpty() }
     val maxConcurrent = (raw["maxConcurrent"] as? Number)?.toInt() ?: 1
+    val resumeBytes = (raw["resumeBytes"] as? Number)?.toDouble()?.coerceAtLeast(0.0) ?: 0.0
     val wifiOnly = (raw["wifiOnly"] as? Boolean) ?: false
     val downloadSubtitles = (raw["downloadSubtitles"] as? Boolean) ?: false
     val includeChapters = (raw["includeChapters"] as? Boolean) ?: true
@@ -120,6 +121,7 @@ class ClipMateDownloaderModule : Module() {
       thumbnailUrl = thumbnailUrl,
       webpageUrl = webpageUrl,
       maxConcurrent = maxConcurrent,
+      resumeBytes = resumeBytes,
       wifiOnly = wifiOnly,
       downloadSubtitles = downloadSubtitles,
       includeChapters = includeChapters,

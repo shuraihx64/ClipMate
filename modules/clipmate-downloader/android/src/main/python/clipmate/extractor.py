@@ -54,21 +54,65 @@ def _metadata(info, fallback_url):
 
 
 def _chapters(info):
+    """Normalise yt-dlp chapters into ordered, non-overlapping ranges.
+
+    Extractors are not required to provide ``end_time``; when it is missing it
+    is derived from the next chapter, or from the video duration for the last
+    one. A chapter without a usable end used to be dropped entirely, which
+    could empty the list and silently skip embedding.
+    """
     raw = info.get("chapters") or []
-    chapters = []
+    duration = _float_or_none(info.get("duration"))
+
+    entries = []
     for chapter in raw:
         if not isinstance(chapter, dict):
             continue
         start = _float_or_none(chapter.get("start_time"))
-        end = _float_or_none(chapter.get("end_time"))
-        title = _string_or_none(chapter.get("title"))
-        if start is None or end is None or end <= start:
+        if start is None or start < 0:
             continue
-        chapters.append({
+        entries.append({
             "startTime": float(start),
-            "endTime": float(end),
-            "title": (title or "Chapter")[:120],
+            "endTime": _float_or_none(chapter.get("end_time")),
+            "title": ((_string_or_none(chapter.get("title")) or "Chapter")[:120]),
         })
+
+    entries.sort(key=lambda item: item["startTime"])
+
+    # Keep one chapter per start time; duplicates would produce overlapping
+    # chapter tracks that some muxers reject.
+    unique = []
+    for entry in entries:
+        if unique and entry["startTime"] <= unique[-1]["startTime"]:
+            continue
+        unique.append(entry)
+
+    chapters = []
+    for index, entry in enumerate(unique):
+        start = entry["startTime"]
+        end = entry["endTime"]
+        next_start = unique[index + 1]["startTime"] if index + 1 < len(unique) else None
+
+        if next_start is not None and next_start > start and (end is None or end > next_start):
+            end = next_start
+        if end is None or end <= start:
+            if duration is not None and duration > start:
+                end = duration
+        if end is None or end <= start:
+            continue
+        if duration is not None:
+            if start >= duration:
+                continue
+            end = min(end, duration)
+            if end <= start:
+                continue
+
+        chapters.append({
+            "startTime": start,
+            "endTime": float(end),
+            "title": entry["title"],
+        })
+
     return chapters[:200]
 
 

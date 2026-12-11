@@ -74,7 +74,8 @@ Instrumented, on device:
 1. `probe()` returns non-empty python, yt-dlp and ffmpeg versions.
 2. Extraction against a recorded fixture path (offline) parses into the expected schema.
 3. Bridge serialisation: Python dict → JSON → Zod parse succeeds; malformed payload fails loudly.
-4. Cancellation flag stops a running download and removes temp output.
+4. Cancellation stops a running download and removes temp output; Pause keeps the `.part` files and
+   Resume continues from the same byte offset (verified for a single file and for split A/V).
 5. FFmpeg merge produces a playable file with both streams (fixture files).
 6. MediaStore publish returns a URI, size matches, MIME correct, `IS_PENDING` cleared.
 7. Worker restart after process death reconciles a job to `INTERRUPTED`, not `COMPLETED`.
@@ -105,7 +106,8 @@ platforms change without notice and would make CI flaky.
 | Quality | 360p and 1080p ceilings both honoured on real content |
 | Background | lock screen mid-download → still progressing; notification updates |
 | Notification | actions cancel and open the app |
-| Kill | force-stop mid-download → relaunch shows interrupted, retry works |
+| Pause/Resume | pause mid-download, wait, resume → progress continues from the paused byte count, not 0 |
+| Kill | force-stop mid-download → relaunch shows interrupted, Resume continues from the partial file |
 | Storage | file exists in `Movies/ClipMate/`, plays in system player, share works |
 | Offline | start download with airplane mode → clear retryable error |
 | Themes | all four modes across all three tabs, including dialogs and sheets |

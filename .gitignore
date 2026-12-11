@@ -38,6 +38,7 @@ android/.cxx/
 android/app/.cxx/
 android/captures/
 android/.externalNativeBuild/
+android/.kotlin/
 android/.idea/
 *.iml
 .cxx/

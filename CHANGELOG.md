@@ -49,6 +49,20 @@ phase milestone is tagged on `main`.
 - 113 Jest tests covering URL intake, format selection, the manager lifecycle against a fake port and
   store, row mapping, status helpers, native payload schemas, saved filtering/sorting and formatting.
 
+### Fixed
+
+- Pause/Resume no longer restarts from zero: paused, failed and interrupted jobs keep their
+  `video.*`/`audio.*` partial files, progress resumes from the persisted byte count instead of
+  emitting a zeroed event, and a completed stream in a split download is counted from its real file
+  size. Completed and cancelled jobs still clean up, and stale temp directories are pruned after a
+  week. Native changes require a device rebuild/verification.
+- Chapter embedding now works for YouTube and other yt-dlp sources: missing chapter end times are
+  derived in Python, chapters are passed to the native pass explicitly (`-f ffmetadata`), and the
+  post-processing fallback no longer drops chapters when an unrelated extra (cover art/subtitles)
+  fails. Cover art is re-encoded to MJPEG because MP4/Matroska reject the WebP thumbnails yt-dlp
+  saves. Audio-only downloads no longer fail on the missing video stream. Native changes require a
+  device rebuild/verification.
+
 ### Changed
 
 - Download progress UI now guards invalid total-size estimates (prevents impossible states like downloaded bytes exceeding total size). Native Python progress accounting was hardened for split video+audio totals; native changes require device rebuild/verification.

@@ -214,6 +214,19 @@ export class DownloadManager {
       return this.failJob(jobId, mapNativeError(cause));
     }
 
+    // Pause/Cancel can land while extraction is still running. Do not start
+    // native work for a job the user already stopped; its row is the truth.
+    const latest = await this.store.findById(jobId);
+    if (this.pauseRequested.has(jobId) || latest?.status === 'paused') {
+      this.pauseRequested.delete(jobId);
+      await this.store.updateJob(jobId, { status: 'paused' }, this.now());
+      void this.emitJob(jobId);
+      return { ok: true, jobId };
+    }
+    if (latest?.status === 'cancelled') {
+      return { ok: true, jobId };
+    }
+
     const ffmpegAvailable = await this.hasFfmpeg();
 
     let selection = selectFormat({
@@ -332,6 +345,7 @@ export class DownloadManager {
         thumbnailUrl: metadata.thumbnailUrl,
         webpageUrl: metadata.webpageUrl,
         maxConcurrent: this.maxConcurrent(),
+        resumeBytes: existing?.downloadedBytes ?? 0,
         chapters: options.includeChapters ? metadata.chapters : [],
         ...options,
       });
@@ -424,9 +438,10 @@ export class DownloadManager {
   }
 
   /**
-   * Cold-start reconciliation (docs/ARCHITECTURE.md Â§7). Anything the native
-   * worker no longer owns becomes `FAILED(INTERRUPTED)` rather than a stale row
-   * that looks like it is still downloading.
+   * Cold-start reconciliation (docs/ARCHITECTURE.md §7). Anything the native
+   * worker no longer owns becomes `paused` + `INTERRUPTED` rather than a stale
+   * row that looks like it is still downloading; its partial files stay on disk
+   * so Resume can continue them.
    */
   async reconcile(): Promise<void> {
     const active = await this.store.listActive();

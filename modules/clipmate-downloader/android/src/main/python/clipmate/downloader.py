@@ -39,16 +39,39 @@ def download(request, control):
 
     paths = {"video": None, "audio": None}
 
+    # A paused job keeps its partial files. Report what is already on disk
+    # before yt-dlp starts, otherwise the UI would flash 0% until the first
+    # progress hook fires (and could persist that wrong value).
+    baseline = _existing_stream_bytes(temp_dir)
+    if baseline > 0:
+        if control.isCancelled():
+            raise Cancelled()
+        control.onProgress(json.dumps({
+            "status": "downloading",
+            "downloadedBytes": baseline,
+            "totalBytes": None,
+            "speedBytesPerSecond": None,
+            "etaSeconds": None,
+        }))
+
     for index, (kind, format_id, base_path) in enumerate(streams):
         state["index"] = index
         state["current_downloaded"] = 0
         state["current_total"] = None
-        paths[kind] = _fetch(request, format_id, base_path, control, state)
-        # lock in completed stream bytes (prefer actual bytes downloaded)
-        completed = state["current_downloaded"]
+        path = _fetch(request, format_id, base_path, control, state)
+        paths[kind] = path
+
+        # Prefer the file on disk: it is authoritative for both a freshly
+        # finished stream and one yt-dlp skipped because it was already
+        # complete before this resume.
+        completed = _file_size(path)
+        if completed is None or completed <= 0:
+            completed = state["current_downloaded"]
         if completed is None or completed <= 0:
             completed = state["current_total"]
-        state["done_bytes"] += int(completed or 0)
+        if completed is not None and completed > 0:
+            state["known_totals"][index] = int(completed)
+            state["done_bytes"] += int(completed)
         state["current_downloaded"] = 0
         state["current_total"] = None
 
@@ -226,6 +249,43 @@ def _produced_file(base_path):
         raise RuntimeError("The download finished but no file was produced.")
 
     return max(candidates, key=os.path.getmtime)
+
+
+def _existing_stream_bytes(temp_dir):
+    """Bytes of video/audio files written by an earlier (paused) attempt.
+
+    A completed file wins over a leftover `.part` for the same stream so a
+    resumed job can never report more bytes than the files actually hold.
+    """
+    total = 0
+    for base in ("video", "audio"):
+        matches = [
+            path
+            for path in glob.glob(os.path.join(temp_dir, base + ".*"))
+            if not path.endswith(".ytdl")
+        ]
+        complete = [path for path in matches if not path.endswith(".part")]
+        partial = [path for path in matches if path.endswith(".part")]
+        if complete:
+            # The newest complete file is the one `_produced_file` would pick.
+            complete.sort(key=os.path.getmtime)
+            chosen = complete[-1:]
+        else:
+            chosen = partial
+        for path in chosen:
+            size = _file_size(path)
+            if size:
+                total += size
+    return total
+
+
+def _file_size(path):
+    if not path:
+        return None
+    try:
+        return os.path.getsize(path)
+    except OSError:
+        return None
 
 
 def _total(update):

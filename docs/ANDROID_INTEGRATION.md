@@ -123,6 +123,11 @@ dependencies {
   `-i video -i audio -map 0:v:0 -map 1:a:0 -c copy out.mp4`.
 - MP4 cannot hold every codec pair with stream copy. When the MP4 remux fails, the same streams are
   remuxed to MKV and the row records the real extension; there is no re-encode.
+- Chapters come from a generated `ffmetadata` file (`-f ffmetadata -i ... -map_chapters N`). The
+  only re-encode in the pipeline is the optional cover art, which is converted to MJPEG because
+  neither MP4 nor Matroska accepts the WebP thumbnails yt-dlp commonly saves; media streams remain
+  `-c copy`. Extras are attempted in a degrading ladder so a cover/subtitle failure cannot drop
+  chapters.
 - FFprobe is **not** used. The `min` variant does not bundle it, so the published file is inspected
   with Android's `MediaMetadataRetriever` (width/height/MIME) and `size` is read from MediaStore.
 - Licence: LGPL variant avoids GPL codec obligations. Distribution still requires attribution and
@@ -174,8 +179,8 @@ Implementation notes:
 - `POST_NOTIFICATIONS` is requested at the first download intent, not at launch. If denied,
   downloads still run with an in-app indicator.
 - Android 15's `dataSync` cap and Android 16 quotas are the reason progress must be resumable: on
-  interruption the job becomes `FAILED(INTERRUPTED)` (or `PAUSED` where resume is real) rather than a
-  silent zombie.
+  interruption the job becomes `paused` with `INTERRUPTED` and keeps its partial files instead of
+  becoming a silent zombie; Resume continues them with yt-dlp `continuedl`.
 - Work is never scheduled from JS timers, and never depends on the React tree being mounted.
 
 ## 8. Manifest surface (minimal, planned)

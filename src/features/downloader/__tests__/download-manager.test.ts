@@ -1,4 +1,8 @@
-﻿import { DownloadManager, type JobStore } from '@/features/downloader/download-manager';
+﻿import {
+  DownloadManager,
+  type DownloadManagerDeps,
+  type JobStore,
+} from '@/features/downloader/download-manager';
 import type {
   DownloaderPort,
   EngineInfo,
@@ -17,7 +21,15 @@ import type {
 
 const FACEBOOK_URL = 'https://www.facebook.com/watch?v=1';
 
-const extraction = (formats: ExtractedVideo['formats']): ExtractedVideo => ({
+const CHAPTERS = [
+  { startTime: 0, endTime: 5, title: 'Intro' },
+  { startTime: 5, endTime: 12, title: 'Main' },
+];
+
+const extraction = (
+  formats: ExtractedVideo['formats'],
+  chapters: ExtractedVideo['metadata']['chapters'] = [],
+): ExtractedVideo => ({
   metadata: {
     id: 'v1',
     title: 'Sunset clip',
@@ -26,7 +38,7 @@ const extraction = (formats: ExtractedVideo['formats']): ExtractedVideo => ({
     thumbnailUrl: 'https://example.com/thumb.jpg',
     webpageUrl: FACEBOOK_URL,
     platform: 'facebook',
-    chapters: [],
+    chapters,
   },
   formats,
 });
@@ -136,6 +148,7 @@ class FakePort implements DownloaderPort {
     ffmpegVersion: '6.0',
   };
   extractResult: ExtractedVideo | Error = extraction([combined720]);
+  extractGate: Promise<void> | null = null;
   snapshot: NativeJobSnapshot | null = null;
   deleteResult = true;
 
@@ -146,6 +159,7 @@ class FakePort implements DownloaderPort {
   }
 
   async extract(): Promise<ExtractedVideo> {
+    if (this.extractGate) await this.extractGate;
     if (this.extractResult instanceof Error) throw this.extractResult;
     return this.extractResult;
   }
@@ -194,7 +208,12 @@ async function flush(): Promise<void> {
   }
 }
 
-function setup(overrides: { port?: DownloaderPort | null } = {}) {
+function setup(
+  overrides: {
+    port?: DownloaderPort | null;
+    downloadOptions?: DownloadManagerDeps['downloadOptions'];
+  } = {},
+) {
   const store = new FakeStore();
   const port = overrides.port === undefined ? new FakePort() : overrides.port;
   let clock = 1_000;
@@ -208,6 +227,7 @@ function setup(overrides: { port?: DownloaderPort | null } = {}) {
     persistIntervalMs: 0,
     emitIntervalMs: 0,
     maxConcurrent: () => 2,
+    downloadOptions: overrides.downloadOptions,
   });
 
   manager.attach();
@@ -243,6 +263,43 @@ describe('DownloadManager.start', () => {
     });
   });
 
+  it('forwards extracted chapters to the engine when the setting is enabled', async () => {
+    const { manager, port } = setup();
+    if (!port) throw new Error('expected fake port');
+    port.extractResult = extraction([combined720], CHAPTERS);
+
+    const outcome = await manager.start({ url: FACEBOOK_URL, ceiling: 1080, container: 'mp4' });
+
+    expect(outcome).toEqual({ ok: true, jobId: 'job-1' });
+    expect(port.requests[0]).toMatchObject({
+      includeChapters: true,
+      chapters: CHAPTERS,
+    });
+  });
+
+  it('sends no chapters when the Include chapters setting is off', async () => {
+    const { manager, port } = setup({
+      downloadOptions: () => ({
+        wifiOnly: false,
+        downloadSubtitles: true,
+        includeChapters: false,
+        embedMetadata: true,
+        embedThumbnail: true,
+        audioFormat: 'mp3',
+        downloadLocation: 'Movies/ClipMate',
+      }),
+    });
+    if (!port) throw new Error('expected fake port');
+    port.extractResult = extraction([combined720], CHAPTERS);
+
+    await manager.start({ url: FACEBOOK_URL, ceiling: 1080, container: 'mp4' });
+
+    expect(port.requests[0]).toMatchObject({
+      includeChapters: false,
+      chapters: [],
+    });
+  });
+
   it('rejects a malformed URL before touching the database', async () => {
     const { manager, store } = setup();
 
@@ -271,17 +328,38 @@ describe('DownloadManager.start', () => {
     expect(outcome).toMatchObject({ ok: false, error: { code: 'ENGINE_UNAVAILABLE' } });
   });
 
-  it('refuses a second active job for the same video', async () => {
+  it('does not start the engine when the user pauses during extraction', async () => {
+    const { manager, store, port } = setup();
+    if (!port) throw new Error('expected fake port');
+    let release!: () => void;
+    port.extractGate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+
+    const starting = manager.start({ url: FACEBOOK_URL, ceiling: 1080, container: 'mp4' });
+    await flush();
+    expect(store.jobs.get('job-1')?.status).toBe('extracting');
+
+    await manager.pause('job-1');
+    release();
+
+    const outcome = await starting;
+    expect(outcome).toMatchObject({ ok: true, jobId: 'job-1' });
+    expect(port.requests).toHaveLength(0);
+    expect(store.jobs.get('job-1')?.status).toBe('paused');
+  });
+
+  it('returns the existing job for a duplicate active video', async () => {
     const { manager, store } = setup();
 
-    await manager.start({ url: FACEBOOK_URL, ceiling: 1080, container: 'mp4' });
+    const first = await manager.start({ url: FACEBOOK_URL, ceiling: 1080, container: 'mp4' });
     const outcome = await manager.start({
       url: 'https://m.facebook.com/watch?v=1&fbclid=abc',
       ceiling: 1080,
       container: 'mp4',
     });
 
-    expect(outcome).toMatchObject({ ok: false, error: { code: 'DUPLICATE_JOB' } });
+    expect(outcome).toEqual({ ok: true, jobId: first.ok ? first.jobId : '' });
     expect(store.jobs.size).toBe(1);
   });
 
@@ -432,6 +510,26 @@ describe('DownloadManager.cancel and retry', () => {
     // The stored source URL is the normalised form, not the pasted one.
     expect(store.jobs.get('job-1')?.sourceUrl).toBe('https://facebook.com/watch?v=1');
     expect(store.jobs.get('job-1')?.targetQuality).toBe('1080');
+  });
+
+  it('resumes a paused job with its persisted bytes and progress', async () => {
+    const { manager, store, port } = setup();
+    await manager.start({ url: FACEBOOK_URL, ceiling: 1080, container: 'mp4' });
+    await store.updateJob(
+      'job-1',
+      { status: 'paused', progress: 42, downloadedBytes: 1_500 },
+      2_000,
+    );
+
+    const outcome = await manager.resume('job-1');
+
+    expect(outcome).toMatchObject({ ok: true, jobId: 'job-1' });
+    expect(port?.requests.at(-1)).toMatchObject({ jobId: 'job-1', resumeBytes: 1_500 });
+    expect(store.jobs.get('job-1')).toMatchObject({
+      status: 'downloading',
+      progress: 42,
+      downloadedBytes: 1_500,
+    });
   });
 
   it('does not retry a job that is still running', async () => {

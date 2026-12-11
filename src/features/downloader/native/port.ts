@@ -34,6 +34,12 @@ export interface StartRequest {
   webpageUrl?: string | null;
   /** Enforced by the Kotlin executor. */
   maxConcurrent: number;
+  /**
+   * Bytes already downloaded for this job (resume/retry). Used only to seed the
+   * live progress state so a resumed job does not flash back to zero while the
+   * partial files are being re-opened.
+   */
+  resumeBytes?: number;
   wifiOnly?: boolean;
   downloadSubtitles?: boolean;
   includeChapters?: boolean;
