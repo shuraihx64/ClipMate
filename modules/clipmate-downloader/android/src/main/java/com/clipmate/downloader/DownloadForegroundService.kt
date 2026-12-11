@@ -113,13 +113,15 @@ internal class DownloadForegroundService : Service() {
       status: String,
     ): Notification {
             val statusText = when {
-        activeCount > 1 -> \"$activeCount downloads active\"
-        status == \"merging\" -> \"Processing media...\"
-        status == \"finalizing\" -> \"Saving to gallery...\"
-        status == \"queued\" -> \"Queued...\"
-        progress != null -> \"Downloading $progress%\"
-        else -> \"Downloading...\"
+        activeCount > 1 -> "$activeCount downloads active"
+        status == "merging" -> "Processing media..."
+        status == "finalizing" -> "Saving to gallery..."
+        status == "queued" -> "Queued..."
+        progress != null -> "Downloading $progress%"
+        else -> "Downloading..."
       }
+      val smallIcon = context.resources.getIdentifier("notification_logo", "drawable", context.packageName)
+        .takeIf { it != 0 } ?: context.applicationInfo.icon
       val builder = Notification.Builder(context, CHANNEL_ID)
         .setSmallIcon(smallIcon)
         .setContentTitle(title.ifBlank { "ClipMate" })
