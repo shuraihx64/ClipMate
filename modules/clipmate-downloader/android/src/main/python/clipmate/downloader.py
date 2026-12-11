@@ -44,8 +44,10 @@ def download(request, control):
         state["current_downloaded"] = 0
         state["current_total"] = None
         paths[kind] = _fetch(request, format_id, base_path, control, state)
-        # lock in completed stream bytes
-        completed = state["current_total"] if state["current_total"] is not None else state["current_downloaded"]
+        # lock in completed stream bytes (prefer actual bytes downloaded)
+        completed = state["current_downloaded"]
+        if completed is None or completed <= 0:
+            completed = state["current_total"]
         state["done_bytes"] += int(completed or 0)
         state["current_downloaded"] = 0
         state["current_total"] = None
@@ -131,12 +133,15 @@ def _fetch(request, format_id, base_path, control, state):
             downloaded = int(update.get("downloaded_bytes") or 0)
             total = _total(update)
             state["current_downloaded"] = downloaded
-            state["current_total"] = total
             if total is not None:
-                state["known_totals"][state["index"]] = total
+                state["current_total"] = total
+                prev_total = state["known_totals"][state["index"]]
+                # Keep first/known total stable to avoid UI fluctuation, but replace if clearly impossible.
+                if prev_total is None or (downloaded > prev_total and total >= downloaded):
+                    state["known_totals"][state["index"]] = total
 
             overall_downloaded = int(state["done_bytes"] + downloaded)
-            overall_total = _overall_total(state)
+            overall_total = _overall_total(state, overall_downloaded)
 
             payload = {
                 "status": "downloading",
@@ -147,14 +152,16 @@ def _fetch(request, format_id, base_path, control, state):
             }
             control.onProgress(json.dumps(payload))
         elif status == "finished":
-            downloaded = int(update.get("downloaded_bytes") or 0)
+            downloaded = int(update.get("downloaded_bytes") or state["current_downloaded"] or 0)
             total = _total(update)
             if total is not None:
-                state["known_totals"][state["index"]] = total
                 state["current_total"] = total
+                prev_total = state["known_totals"][state["index"]]
+                if prev_total is None or (downloaded > prev_total and total >= downloaded):
+                    state["known_totals"][state["index"]] = total
             state["current_downloaded"] = downloaded
             overall_downloaded = int(state["done_bytes"] + downloaded)
-            overall_total = _overall_total(state)
+            overall_total = _overall_total(state, overall_downloaded)
             payload = {
                 "status": "downloading",
                 "downloadedBytes": overall_downloaded,
@@ -190,14 +197,20 @@ def _fetch(request, format_id, base_path, control, state):
     return _produced_file(base_path)
 
 
-def _overall_total(state):
+def _overall_total(state, overall_downloaded=0):
     # Only report a combined total when all stream totals are known.
     totals = state["known_totals"]
     if totals and all(t is not None for t in totals):
-        return int(sum(int(t) for t in totals))
+        total = int(sum(int(t) for t in totals))
+        if overall_downloaded and total < int(overall_downloaded):
+            return None
+        return total
     # If single stream, use current total.
     if state["count"] == 1:
-        return int(state["current_total"]) if state["current_total"] is not None else None
+        total = int(state["current_total"]) if state["current_total"] is not None else None
+        if total is not None and overall_downloaded and total < int(overall_downloaded):
+            return None
+        return total
     return None
 
 

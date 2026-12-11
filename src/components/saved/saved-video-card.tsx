@@ -29,7 +29,7 @@ export const SavedVideoCard = memo(function SavedVideoCard({
   onDelete,
   onRemoveFromHistory,
 }: SavedVideoCardProps): React.ReactElement {
-  const { palette, isDark } = useResolvedTheme();
+  const { palette } = useResolvedTheme();
 
   const meta = [
     platformLabel(job.platform),
@@ -69,7 +69,7 @@ export const SavedVideoCard = memo(function SavedVideoCard({
         <Button
           label="Play"
           size="sm"
-          icon={<Play size={16} color={isDark ? '#FFFFFF' : palette.onPrimary} />}
+          icon={<Play size={16} color={palette.onPrimary} />}
           onPress={() => onPlay(job)}
         />
         <View className="flex-row items-center gap-1 rounded-full bg-surface-alt p-1">

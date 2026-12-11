@@ -23,7 +23,7 @@ const FONT_FAMILY: Record<keyof typeof VARIANT_METRICS, string> = {
   numeric: 'Inter_600SemiBold',
 };
 
-const textVariants = cva('text-fg', {
+const textVariants = cva('', {
   variants: {
     variant: {
       display: 'text-[28px] leading-[34px] font-bold',

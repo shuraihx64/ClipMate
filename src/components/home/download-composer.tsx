@@ -41,24 +41,37 @@ function buildVideoOptions(formats: FormatSummary[]): QualityOption[] {
   for (const f of formats) {
     if (!f.height || f.videoCodec === 'none' || !f.videoCodec) continue;
     const existing = byHeight.get(f.height);
-    if (!existing || (f.bitrate ?? 0) > (existing.bitrate ?? 0) || (!!f.audioCodec && f.audioCodec !== 'none' && !(existing.audioCodec && existing.audioCodec !== 'none'))) {
+    if (
+      !existing ||
+      (f.bitrate ?? 0) > (existing.bitrate ?? 0) ||
+      (!!f.audioCodec &&
+        f.audioCodec !== 'none' &&
+        !(existing.audioCodec && existing.audioCodec !== 'none'))
+    ) {
       byHeight.set(f.height, f);
     }
   }
 
   const bestAudio = formats
-    .filter((f) => f.audioCodec && f.audioCodec !== 'none' && (!f.videoCodec || f.videoCodec === 'none'))
+    .filter(
+      (f) => f.audioCodec && f.audioCodec !== 'none' && (!f.videoCodec || f.videoCodec === 'none'),
+    )
     .sort((a, b) => (b.bitrate ?? 0) - (a.bitrate ?? 0))[0];
 
   return [...byHeight.entries()]
     .sort((a, b) => b[0] - a[0])
     .map(([height, f]) => {
-      const isCombined = !!(f.audioCodec && f.audioCodec !== 'none' && f.videoCodec && f.videoCodec !== 'none');
+      const isCombined = !!(
+        f.audioCodec &&
+        f.audioCodec !== 'none' &&
+        f.videoCodec &&
+        f.videoCodec !== 'none'
+      );
       const totalSize = isCombined
         ? (f.filesizeBytes ?? null)
-        : (f.filesizeBytes != null && bestAudio?.filesizeBytes != null
-            ? f.filesizeBytes + bestAudio.filesizeBytes
-            : (f.filesizeBytes ?? null));
+        : f.filesizeBytes != null && bestAudio?.filesizeBytes != null
+          ? f.filesizeBytes + bestAudio.filesizeBytes
+          : (f.filesizeBytes ?? null);
       return {
         id: String(height),
         label: `${height}p`,
@@ -71,7 +84,9 @@ function buildVideoOptions(formats: FormatSummary[]): QualityOption[] {
 
 function buildAudioOptions(formats: FormatSummary[]): QualityOption[] {
   const audio = formats
-    .filter((f) => f.audioCodec && f.audioCodec !== 'none' && (!f.videoCodec || f.videoCodec === 'none'))
+    .filter(
+      (f) => f.audioCodec && f.audioCodec !== 'none' && (!f.videoCodec || f.videoCodec === 'none'),
+    )
     .sort((a, b) => (b.bitrate ?? 0) - (a.bitrate ?? 0));
   if (audio.length === 0) return [];
 
@@ -85,22 +100,28 @@ function buildAudioOptions(formats: FormatSummary[]): QualityOption[] {
   const selectedTargets = available.length > 0 ? available : [64];
 
   return selectedTargets.map((target) => {
-      let best = audio[0]!;
-      let bestScore = Number.POSITIVE_INFINITY;
-      for (const f of audio) {
-        const br = f.bitrate ?? 0;
-        const score = br > 0 ? Math.abs(br - target) : Math.abs(128 - target) + 1000;
-        if (score < bestScore) {
-          bestScore = score;
-          best = f;
-        }
+    let best = audio[0]!;
+    let bestScore = Number.POSITIVE_INFINITY;
+    for (const f of audio) {
+      const br = f.bitrate ?? 0;
+      const score = br > 0 ? Math.abs(br - target) : Math.abs(128 - target) + 1000;
+      if (score < bestScore) {
+        bestScore = score;
+        best = f;
       }
-      return { id: String(target), label: `${target} kbps`, hint: best.ext?.toUpperCase(), sizeBytes: best.filesizeBytes, formatId: best.formatId };
-    });
+    }
+    return {
+      id: String(target),
+      label: `${target} kbps`,
+      hint: best.ext?.toUpperCase(),
+      sizeBytes: best.filesizeBytes,
+      formatId: best.formatId,
+    };
+  });
 }
 
 export function DownloadComposer() {
-  const { palette } = useResolvedTheme();
+  const { palette, theme } = useResolvedTheme();
   const { status } = useEngineStatus();
   const { inspect, start } = useDownloadAction();
   const preferredCeiling = useSettingsStore((state) => state.ceiling);
@@ -110,7 +131,9 @@ export function DownloadComposer() {
   const [url, setUrl] = useState('');
   const [mediaType, setMediaType] = useState<MediaType>('video');
   const [busy, setBusy] = useState(false);
-  const [actionPhase, setActionPhase] = useState<'idle' | 'fetching' | 'starting' | 'downloading'>('idle');
+  const [actionPhase, setActionPhase] = useState<'idle' | 'fetching' | 'starting' | 'downloading'>(
+    'idle',
+  );
   const [message, setMessage] = useState<string | null>(null);
   const [tone, setTone] = useState<'muted' | 'error'>('muted');
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -135,7 +158,11 @@ export function DownloadComposer() {
     const parsed = parseVideoUrl(url);
     if (!parsed.ok) {
       setTone('error');
-      setMessage(parsed.code === 'INVALID_URL' ? 'Paste a valid https:// link.' : "That site or link isn't supported.");
+      setMessage(
+        parsed.code === 'INVALID_URL'
+          ? 'Paste a valid https:// link.'
+          : "That site or link isn't supported.",
+      );
       return;
     }
 
@@ -144,22 +171,34 @@ export function DownloadComposer() {
     setMessage(null);
     try {
       const extracted = await inspect(parsed.url);
-      const opts = mediaType === 'audio' ? buildAudioOptions(extracted.formats) : buildVideoOptions(extracted.formats);
+      const opts =
+        mediaType === 'audio'
+          ? buildAudioOptions(extracted.formats)
+          : buildVideoOptions(extracted.formats);
       if (opts.length === 0) {
         setTone('error');
-        setMessage(mediaType === 'audio' ? 'No audio formats found for this link.' : 'No downloadable video qualities found for this link.');
+        setMessage(
+          mediaType === 'audio'
+            ? 'No audio formats found for this link.'
+            : 'No downloadable video qualities found for this link.',
+        );
         return;
       }
-      const preferred = mediaType === 'audio'
-        ? pickPreferredAudio(opts, String(preferredAudio))
-        : pickPreferredVideo(opts, preferredCeiling);
+      const preferred =
+        mediaType === 'audio'
+          ? pickPreferredAudio(opts, String(preferredAudio))
+          : pickPreferredVideo(opts, preferredCeiling);
       setOptions(opts);
       setSelectedFormatId(preferred?.formatId ?? opts[0]!.formatId);
       setPendingUrl(parsed.url);
       setPickerOpen(true);
     } catch (cause) {
       setTone('error');
-      setMessage(cause instanceof Error && cause.message === 'ENGINE_UNAVAILABLE' ? 'The download engine is not ready in this build.' : 'Could not fetch available qualities. Try again.');
+      setMessage(
+        cause instanceof Error && cause.message === 'ENGINE_UNAVAILABLE'
+          ? 'The download engine is not ready in this build.'
+          : 'Could not fetch available qualities. Try again.',
+      );
     } finally {
       setBusy(false);
       setActionPhase((prev) => (prev === 'fetching' ? 'idle' : prev));
@@ -172,7 +211,9 @@ export function DownloadComposer() {
     setBusy(true);
     setActionPhase('starting');
     try {
-      const outcome = await start(pendingUrl, preferredCeiling, container, mediaType, { formatId: selectedFormatId });
+      const outcome = await start(pendingUrl, preferredCeiling, container, mediaType, {
+        formatId: selectedFormatId,
+      });
       if (outcome.ok) {
         setActionPhase('downloading');
         setTone('muted');
@@ -202,7 +243,7 @@ export function DownloadComposer() {
   return (
     <Card className="gap-3">
       <View className="gap-1">
-        <Text variant="section">Download as video or audio</Text>
+        <Text variant="section">Download video or audio</Text>
       </View>
 
       <UrlInput
@@ -234,12 +275,34 @@ export function DownloadComposer() {
           {
             value: 'video',
             label: 'Video',
-            icon: (selected) => <Video size={16} color={selected ? palette.primary : palette.fgMuted} />,
+            icon: (selected) => (
+              <Video
+                size={16}
+                color={
+                  selected
+                    ? theme === 'light'
+                      ? palette.primaryPressed
+                      : palette.primary
+                    : palette.fgMuted
+                }
+              />
+            ),
           },
           {
             value: 'audio',
             label: 'Audio',
-            icon: (selected) => <Music2 size={16} color={selected ? palette.primary : palette.fgMuted} />,
+            icon: (selected) => (
+              <Music2
+                size={16}
+                color={
+                  selected
+                    ? theme === 'light'
+                      ? palette.primaryPressed
+                      : palette.primary
+                    : palette.fgMuted
+                }
+              />
+            ),
           },
         ]}
       />
@@ -249,7 +312,7 @@ export function DownloadComposer() {
           actionPhase === 'fetching'
             ? 'Fetching qualities...'
             : actionPhase === 'starting'
-              ? 'Start downloading'
+              ? 'Starting download...'
               : actionPhase === 'downloading'
                 ? 'Downloading'
                 : mediaType === 'audio'
@@ -262,17 +325,37 @@ export function DownloadComposer() {
         icon={<Download size={18} color="#FFFFFF" />}
       />
 
-      <Modal visible={pickerOpen} transparent animationType="slide" onRequestClose={() => setPickerOpen(false)}>
-        <Pressable className="flex-1 justify-end" style={{ backgroundColor: 'rgba(0,0,0,0.25)' }} onPress={() => setPickerOpen(false)}>
-          <Pressable onPress={(event) => event.stopPropagation()} className="rounded-t-card border-t border-line bg-surface px-5 pb-8 pt-4">
+      <Modal
+        visible={pickerOpen}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setPickerOpen(false)}
+      >
+        <Pressable
+          className="flex-1 justify-end"
+          style={{ backgroundColor: 'rgba(0,0,0,0.25)' }}
+          onPress={() => setPickerOpen(false)}
+        >
+          <Pressable
+            onPress={(event) => event.stopPropagation()}
+            className="rounded-t-card border-t border-line bg-surface px-5 pb-8 pt-4"
+          >
             <View className="mb-3 flex-row items-center justify-between">
               <View>
-                <Text variant="section">{mediaType === 'audio' ? 'Select audio quality' : 'Select video quality'}</Text>
+                <Text variant="section">
+                  {mediaType === 'audio' ? 'Select audio quality' : 'Select video quality'}
+                </Text>
                 <Text variant="caption" tone="muted">
-                  {mediaType === 'audio' ? 'Choose an audio format to download.' : 'Choose a quality to download.'}
+                  {mediaType === 'audio'
+                    ? 'Choose an audio format to download.'
+                    : 'Choose a quality to download.'}
                 </Text>
               </View>
-              <IconButton accessibilityLabel="Close quality picker" onPress={() => setPickerOpen(false)} icon={<X size={20} color={palette.fgMuted} />} />
+              <IconButton
+                accessibilityLabel="Close quality picker"
+                onPress={() => setPickerOpen(false)}
+                icon={<X size={20} color={palette.fgMuted} />}
+              />
             </View>
 
             <View className="gap-2">
@@ -290,11 +373,23 @@ export function DownloadComposer() {
                     }`}
                   >
                     <View className="flex-row items-center gap-2.5">
-                      <Text variant="body" className="font-medium" tone={selected ? 'primary' : 'default'}>
+                      <Text
+                        variant="body"
+                        className="font-medium"
+                        tone={selected ? 'primary' : 'default'}
+                      >
                         {option.label}
                       </Text>
-                      {option.hint ? <Text variant="caption" tone="muted">{option.hint}</Text> : null}
-                      {option.sizeBytes ? <Text variant="caption" tone="muted">{formatBytes(option.sizeBytes)}</Text> : null}
+                      {option.hint ? (
+                        <Text variant="caption" tone="muted">
+                          {option.hint}
+                        </Text>
+                      ) : null}
+                      {option.sizeBytes ? (
+                        <Text variant="caption" tone="muted">
+                          {formatBytes(option.sizeBytes)}
+                        </Text>
+                      ) : null}
                     </View>
                     {selected ? <Check size={18} color={palette.primary} /> : null}
                   </Pressable>
@@ -303,7 +398,11 @@ export function DownloadComposer() {
             </View>
 
             <View className="mt-4">
-              <Button label="Download" onPress={() => void confirmDownload()} icon={<Download size={18} color="#FFFFFF" />} />
+              <Button
+                label="Download"
+                onPress={() => void confirmDownload()}
+                icon={<Download size={18} color="#FFFFFF" />}
+              />
             </View>
           </Pressable>
         </Pressable>
@@ -312,7 +411,10 @@ export function DownloadComposer() {
   );
 }
 
-function pickPreferredVideo(options: QualityOption[], preferredHeight: number): QualityOption | undefined {
+function pickPreferredVideo(
+  options: QualityOption[],
+  preferredHeight: number,
+): QualityOption | undefined {
   if (preferredHeight <= 0) return options[0]; // Best = highest available
   const exact = options.find((o) => Number(o.id) === preferredHeight);
   if (exact) return exact;
@@ -320,7 +422,10 @@ function pickPreferredVideo(options: QualityOption[], preferredHeight: number): 
   return lower ?? options[0];
 }
 
-function pickPreferredAudio(options: QualityOption[], preferred: string): QualityOption | undefined {
+function pickPreferredAudio(
+  options: QualityOption[],
+  preferred: string,
+): QualityOption | undefined {
   if (preferred === 'best') return options[0];
   const target = Number(preferred);
   if (!Number.isFinite(target)) return options[0];
@@ -330,8 +435,10 @@ function pickPreferredAudio(options: QualityOption[], preferred: string): Qualit
     const kb = Number(opt.label.replace(/[^0-9]/g, ''));
     if (!Number.isFinite(kb) || kb === 0) continue;
     const diff = Math.abs(kb - target);
-    if (diff < bestDiff) { bestDiff = diff; best = opt; }
+    if (diff < bestDiff) {
+      bestDiff = diff;
+      best = opt;
+    }
   }
   return best ?? options[0];
 }
-

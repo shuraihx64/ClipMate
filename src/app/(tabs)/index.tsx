@@ -1,6 +1,6 @@
-import { Activity, Globe2 } from 'lucide-react-native';
+import { Activity, Clapperboard, Monitor, Moon, Sun } from 'lucide-react-native';
 import { useCallback, useMemo } from 'react';
-import { FlatList, View } from 'react-native';
+import { FlatList, Pressable, View } from 'react-native';
 
 import { JobRow } from '@/components/downloads/job-row';
 import { DownloadComposer } from '@/components/home/download-composer';
@@ -12,12 +12,20 @@ import { Text } from '@/components/ui/text';
 import { isActiveStatus } from '@/features/downloader/job';
 import { useActivity } from '@/features/downloader/use-activity';
 import { useDownloadAction } from '@/hooks/use-download-action';
+import { useThemeStore } from '@/stores/theme-store';
 import { useEngineStatus } from '@/hooks/use-engine-status';
 import { useResolvedTheme } from '@/lib/theme/use-resolved-theme';
 import type { DownloadJob } from '@/types/download';
 
 export default function HomeScreen(): React.ReactElement {
   const { palette } = useResolvedTheme();
+  const applyMode = useThemeStore((s) => s.applyMode);
+  const mode = useThemeStore((s) => s.mode);
+  const cycleTheme = () => {
+    const next = mode === 'system' ? 'light' : mode === 'light' ? 'dark' : mode === 'dark' ? 'amoled' : 'system';
+    applyMode(next);
+  };
+  const ThemeIcon = mode === 'system' ? Monitor : mode === 'light' ? Sun : mode === 'dark' ? Moon : Sun;
   const { status, reason } = useEngineStatus();
   const { jobs, loading, dismiss } = useActivity();
   const { pause, resume, cancel, retry } = useDownloadAction();
@@ -34,6 +42,20 @@ export default function HomeScreen(): React.ReactElement {
 
   return (
     <Screen>
+      <AppHeader
+        title="ClipMate"
+        subtitle="Paste a link. That's it."
+        accessory={
+          <Pressable
+            onPress={cycleTheme}
+            accessibilityRole="button"
+            accessibilityLabel="Toggle theme"
+            style={{ width: 40, height: 40, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: palette.surfaceAlt, borderWidth: 1, borderColor: palette.line }}
+          >
+            <ThemeIcon size={18} color={palette.fg} />
+          </Pressable>
+        }
+      />
       <FlatList
         data={jobs}
         keyExtractor={(job) => job.id}
@@ -46,27 +68,35 @@ export default function HomeScreen(): React.ReactElement {
         removeClippedSubviews
         ListHeaderComponent={
           <View className="gap-4">
-            <AppHeader title="ClipMate" subtitle="Paste a link. That's it." />
-            <DownloadComposer />
-            {status === 'unavailable' ? <EngineNotice reason={reason} /> : null}
             {!loading ? (
-              <View className="items-center pt-1">
-                <View
-                  className="flex-row items-center gap-3 rounded-full border px-5 py-3"
-                  style={{ borderColor: palette.line, backgroundColor: palette.surfaceAlt }}
-                >
+              <View
+                className="rounded-card border px-4 py-4"
+                style={{ borderColor: palette.line, backgroundColor: palette.surfaceAlt }}
+              >
+                <View className="flex-row items-center gap-3">
                   <View
-                    className="h-8 w-8 items-center justify-center rounded-xl"
+                    className="mt-0.5 h-10 w-10 items-center justify-center rounded-2xl"
                     style={{ backgroundColor: palette.primary + '18' }}
                   >
-                    <Globe2 size={16} color={palette.primary} />
+                    <Clapperboard size={22} color={palette.primary} />
                   </View>
-                  <Text variant="body" tone="muted">
-                    Works with <Text variant="body" className="font-semibold" style={{ color: palette.primary }}>1000+</Text> sites
-                  </Text>
+                  <View className="flex-1 gap-1">
+                    <Text variant="body" className="font-semibold" style={{ color: palette.fg }}>
+                      Download without watermarks.
+                    </Text>
+                    <Text variant="caption" tone="muted">
+                      Save videos and audio from{' '}
+                      <Text variant="caption" className="font-semibold" style={{ color: palette.primary }}>
+                        1000+
+                      </Text>{' '}
+                      sites, including YouTube, Facebook, Instagram, and TikTok.
+                    </Text>
+                  </View>
                 </View>
               </View>
             ) : null}
+            <DownloadComposer />
+            {status === 'unavailable' ? <EngineNotice reason={reason} /> : null}
             <View className="flex-row items-center justify-between pt-1">
               <Text variant="section">Activity</Text>
               <Text variant="caption" tone="muted">
@@ -91,6 +121,7 @@ export default function HomeScreen(): React.ReactElement {
           )
         }
       />
+
     </Screen>
   );
 }

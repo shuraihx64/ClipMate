@@ -6,7 +6,7 @@ import { useResolvedTheme } from '@/lib/theme/use-resolved-theme';
 import { cn } from '@/lib/utils/cn';
 
 const buttonVariants = cva(
-  'flex-row items-center justify-center gap-2 rounded-control px-5 active:opacity-80 disabled:opacity-40',
+  'flex-row items-center justify-center gap-2 rounded-control px-5 active:opacity-80 disabled:opacity-60',
   {
     variants: {
       variant: {
@@ -49,8 +49,9 @@ export function Button({
 }: ButtonProps) {
   const { palette } = useResolvedTheme();
   const isBlocked = disabled || loading;
+  const resolvedVariant = variant ?? 'primary';
   const tone =
-    variant === 'primary' || variant === 'danger' ? 'onPrimary' : 'default';
+    resolvedVariant === 'primary' || resolvedVariant === 'danger' ? 'onPrimary' : 'default';
 
   return (
     <Pressable
@@ -66,7 +67,12 @@ export function Button({
       ) : (
         icon
       )}
-      <Text variant="label" tone={tone} className="text-sm">
+      <Text
+        variant="label"
+        tone={tone}
+        className="text-sm"
+        style={{ color: tone === 'onPrimary' ? '#FFFFFF' : palette.fg }}
+      >
         {label}
       </Text>
     </Pressable>

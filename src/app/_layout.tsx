@@ -10,8 +10,8 @@ import {
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider as NavigationThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useMemo } from 'react';
-import { View } from 'react-native';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Animated, Image, Text as RNText, View } from 'react-native';
 import { MD3DarkTheme, MD3LightTheme, PaperProvider } from 'react-native-paper';
 
 import { Text } from '@/components/ui/text';
@@ -69,6 +69,21 @@ export default function RootLayout() {
   }, [isDark, palette]);
 
   const navTheme = isDark ? DarkTheme : DefaultTheme;
+  const [themeOverlay, setThemeOverlay] = useState<string | null>(null);
+  const overlayOpacity = useRef(new Animated.Value(0)).current;
+  const prevBg = useRef(palette.bg);
+
+  useEffect(() => {
+    if (prevBg.current === palette.bg) return;
+    setThemeOverlay(prevBg.current);
+    prevBg.current = palette.bg;
+    overlayOpacity.setValue(0.35);
+    Animated.timing(overlayOpacity, {
+      toValue: 0,
+      duration: 260,
+      useNativeDriver: true,
+    }).start(() => setThemeOverlay(null));
+  }, [palette.bg, overlayOpacity]);
 
   return (
     <ThemeProvider>
@@ -91,12 +106,43 @@ export default function RootLayout() {
                 contentStyle: { backgroundColor: palette.bg },
               }}
             >
-              <Stack.Screen name="(tabs)" options={{ animation: 'fade' }} />
-              <Stack.Screen name="licences" options={{ animation: 'slide_from_right' }} />
+              <Stack.Screen name="(tabs)" options={{ animation: 'simple_push' }} />
+              <Stack.Screen name="licences" options={{ animation: 'simple_push' }} />
             </Stack>
           ) : (
-            <View className="flex-1 bg-bg" />
+            <View style={{ flex: 1, backgroundColor: palette.bg, alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 32, paddingVertical: 48 }}>
+              <View style={{ flex: 1 }} />
+              <View style={{ alignItems: 'center', gap: 16 }}>
+                <Image
+                  source={require('../../assets/images/icon.png')}
+                  style={{ width: 112, height: 112, borderRadius: 24 }}
+                  resizeMode="contain"
+                />
+                <RNText style={{ color: palette.fg, fontSize: 28, lineHeight: 34, fontWeight: '700', textAlign: 'center' }}>
+                  ClipMate
+                </RNText>
+              </View>
+              <View style={{ flex: 1, justifyContent: 'flex-end' }}>
+                <RNText style={{ color: palette.fgMuted, fontSize: 15, lineHeight: 22, textAlign: 'center' }}>
+                  Made with love from Sri Lanka
+                </RNText>
+              </View>
+            </View>
           )}
+          {themeOverlay ? (
+            <Animated.View
+              pointerEvents="none"
+              style={{
+                position: 'absolute',
+                top: 0,
+                right: 0,
+                bottom: 0,
+                left: 0,
+                backgroundColor: themeOverlay,
+                opacity: overlayOpacity,
+              }}
+            />
+          ) : null}
         </NavigationThemeProvider>
       </PaperProvider>
     </ThemeProvider>

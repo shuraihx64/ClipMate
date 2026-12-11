@@ -23,7 +23,7 @@ export function Switch({
   accessibilityLabel,
   className,
 }: SwitchProps) {
-  const { theme } = useResolvedTheme();
+  const { palette } = useResolvedTheme();
   const [progress] = useState(() => new Animated.Value(checked ? 1 : 0));
 
   useEffect(() => {
@@ -40,7 +40,7 @@ export function Switch({
     outputRange: [2, 22],
   });
 
-  const thumbColor = checked ? '#FFFFFF' : theme === 'light' ? '#000000' : '#FFFFFF';
+  const thumbColor = checked ? palette.onPrimary : '#FFFFFF';
 
   return (
     <Pressable

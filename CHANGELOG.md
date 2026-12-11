@@ -51,6 +51,8 @@ phase milestone is tagged on `main`.
 
 ### Changed
 
+- Download progress UI now guards invalid total-size estimates (prevents impossible states like downloaded bytes exceeding total size). Native Python progress accounting was hardened for split video+audio totals; native changes require device rebuild/verification.
+- Refreshed launcher/splash/adaptive icons (including monochrome layer), added a Home theme toggle with smoother theme transitions, and kept screen headers fixed outside scroll content.
 - Download actions now go through `DownloadManager`; the previous direct-native `service.ts` is gone.
 - Settings are persisted to `app_settings`; the Zustand stores are mirrors with `apply*` actions
   only, never the source of truth.

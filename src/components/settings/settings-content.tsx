@@ -1,4 +1,4 @@
-﻿import Constants from 'expo-constants';
+import Constants from 'expo-constants';
 import { useRouter } from 'expo-router';
 import * as LegacyFileSystem from 'expo-file-system/legacy';
 import * as Linking from 'expo-linking';
@@ -175,8 +175,9 @@ export function SettingsContent(): React.ReactElement {
   }));
 
   return (
-    <ScrollView contentContainerStyle={{ paddingBottom: 88 }} showsVerticalScrollIndicator={false}>
-      <View className="gap-4">
+    <>
+      <ScrollView contentContainerStyle={{ paddingBottom: 16 }} showsVerticalScrollIndicator={false}>
+        <View className="gap-4">
         {actions.error ? (
           <Text variant="caption" tone="danger">
             {actions.error}
@@ -489,6 +490,7 @@ export function SettingsContent(): React.ReactElement {
           </Card>
         </Section>
       </View>
+      </ScrollView>
 
       <Portal>
         <Dialog visible={!!updateModal} onDismiss={() => { if (updateModal?.phase !== 'checking') setUpdateModal(null); }}>
@@ -585,7 +587,7 @@ export function SettingsContent(): React.ReactElement {
           </Dialog.Actions>
         </Dialog>
       </Portal>
-    </ScrollView>
+    </>
   );
 }
 

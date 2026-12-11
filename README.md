@@ -5,7 +5,7 @@
 <h1 align="center">ClipMate</h1>
 
 <p align="center">
-  <strong>Save public videos, locally and honestly.</strong><br/>
+  <strong>Save public videos and audio, locally and honestly.</strong><br/>
   An Android media downloader powered by <code>yt-dlp</code> + FFmpeg, built with Expo and React Native.
 </p>
 
@@ -15,16 +15,17 @@
   <img alt="React Native" src="https://img.shields.io/badge/React_Native-0.88-20232A?logo=react&logoColor=61DAFB" />
   <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-Strict-3178C6?logo=typescript&logoColor=white" />
   <img alt="Engine" src="https://img.shields.io/badge/Engine-yt--dlp_%2B_FFmpeg-F97316" />
+  <img alt="Links" src="https://img.shields.io/badge/Links-1000%2B_sites-F97316" />
   <img alt="Privacy" src="https://img.shields.io/badge/Privacy-Local--first-10B981" />
 </p>
 
 <p align="center">
-  <a href="#-highlights">Highlights</a> •
-  <a href="#-features">Features</a> •
-  <a href="#-how-it-works">How It Works</a> •
-  <a href="#-tech-stack">Tech Stack</a> •
-  <a href="#-getting-started">Getting Started</a> •
-  <a href="#-project-status">Status</a> •
+  <a href="#-highlights">Highlights</a> ?
+  <a href="#-features">Features</a> ?
+  <a href="#-how-it-works">How It Works</a> ?
+  <a href="#-tech-stack">Tech Stack</a> ?
+  <a href="#-getting-started">Getting Started</a> ?
+  <a href="#-project-status">Status</a> ?
   <a href="#-documentation">Docs</a>
 </p>
 
@@ -34,43 +35,43 @@
 
 ---
 
-## ✨ Highlights
+## ? Highlights
 
-- **⚡ Fast download flow** — Paste a link, choose Video/Audio, pick a quality, and start downloading.
-- **🎬 Real native engine** — Kotlin + Chaquopy (embedded Python) + `yt-dlp` + FFmpeg. No fake progress, no simulated downloads.
-- **🔁 Pause/Resume support** — Pause active downloads, resume later, and recover interrupted downloads from partial temp files when possible.
-- **📱 Local-first** — No account, no backend, no telemetry. Settings and history stay on-device (SQLite).
-- **📂 Real files** — Completed media is published to device storage via MediaStore (default: `Movies/ClipMate`).
-- **🎨 Polished UI** — Light/Dark/AMOLED themes, Inter font, animated tab transitions, themed dialogs/modals, and clear job states.
+- **? Fast download flow** ? Paste a link, choose Video/Audio, pick a quality, and start downloading.
+- **?? Real native engine** ? Kotlin + Chaquopy (embedded Python) + `yt-dlp` + FFmpeg. No fake progress, no simulated downloads.
+- **?? Pause/Resume support** ? Pause active downloads, resume later, and recover interrupted downloads from partial temp files when possible.
+- **?? Local-first** ? No account, no backend, no telemetry. Settings and history stay on-device (SQLite).
+- **?? Real files** ? Completed media is published to device storage via MediaStore (default: `Movies/ClipMate`).
+- **?? Polished UI** ? Light/Dark/AMOLED themes (system by default), Inter font, fixed headers, animated tab transitions, themed dialogs/modals, and clear job states.
 
 ---
 
-## 🚀 Features
+## ? Features
 
-### 🏠 Home (Download)
-- **Paste or share** a public `https://` media link.
+### ?? Home (Download)
+- **Paste** a public `https://` media link.
 - **Smart URL validation** before work starts:
   - normalizes URLs
   - strips tracking params
   - blocks local/private hosts
-  - detects duplicate active jobs
+  - prevents duplicate active downloads
 - **Video / Audio mode** selector.
-- **Quality picker before download** (fetched from available formats).
+- **Quality picker before download** (fetched from available formats), with file-size hints when available.
 - **Live job cards** with:
   - progress indicator + percent
   - transferred / total bytes
   - speed / ETA (when available)
   - clear status and error messages
 - **Controls:** Pause, Resume, Cancel, Retry.
-- **Resumable interrupted downloads:** interrupted jobs are marked paused and can be resumed (same job/temp files).
+- **Resumable interrupted downloads:** interrupted jobs are marked paused and can be resumed (same job/temp files where possible).
 
-### 📚 Saved Library
+### ?? Saved Library
 - Local history of completed downloads.
 - Shows metadata like title, platform/source, duration, size, resolution, and date.
 - Actions: **Open/Play**, **Share**, **Copy source URL**, **Remove from history**, **Delete file**.
 - Storage totals and cleanup actions.
 
-### ⚙️ Settings
+### ?? Settings
 | Category | What you can configure |
 |---|---|
 | **Appearance** | Theme (`Light` / `Dark` / `AMOLED` / `System`), font size |
@@ -80,12 +81,12 @@
 | **Storage** | Save location (SAF folder picker), clear failed jobs, clear saved history |
 | **About / Updates** | App version + update check, yt-dlp engine version/check, licences/third-party notices |
 
-### 🔔 Notifications & System Behavior
+### ?? Notifications & System Behavior
 - Download **success/failure notifications**.
-- Foreground-service/download progress groundwork for active native downloads.
+- Foreground-service download progress notifications for active native downloads.
 - Android notification permission requested when needed (without blocking downloads).
 
-### 🔐 Privacy & Safety
+### ?? Privacy & Safety
 - No accounts, no cloud sync, no analytics/telemetry.
 - Links are handled locally on-device.
 - No DRM bypass, login-wall bypass, or private-content access.
@@ -93,7 +94,7 @@
 
 ---
 
-## 🧭 How It Works
+## ?? How It Works
 
 ```text
 Paste / Share URL
@@ -107,14 +108,14 @@ Paste / Share URL
   -> UI updates progress / paused / completed / failed state
 ```
 
-### 🌐 Supported Links
+### ?? Supported Links
 - Built around public media URLs supported by **yt-dlp extractors**.
 - Common platforms include **YouTube, TikTok, Facebook, Instagram, X, Reddit** and many more (depends on extractor/site/content availability).
-- The app accepts public `https://` URLs for validation; actual download success depends on platform restrictions (private/login/DRM/geo/rate limits etc.).
+- The app accepts public `https://` URLs for validation; actual download success depends on platform restrictions (private/login/DRM/geo/rate limits, etc.).
 
 ---
 
-## 🧱 Tech Stack
+## ?? Tech Stack
 
 | Layer | Tech |
 |---|---|
@@ -131,7 +132,7 @@ Paste / Share URL
 
 ---
 
-## 📁 Project Structure
+## ??? Project Structure
 
 ```text
 src/
@@ -153,7 +154,7 @@ docs/                  Product, architecture, decisions, testing, release docs
 
 ---
 
-## 🛠️ Getting Started
+## ?? Getting Started
 
 ### Prerequisites
 
@@ -163,7 +164,7 @@ docs/                  Product, architecture, decisions, testing, release docs
 | **JDK** | 17 or 21 | Gradle/AGP may reject newer JDKs (e.g. 26) |
 | **Android SDK** | Installed + configured | `ANDROID_HOME` / SDK path set |
 | **Android NDK** | 27.x | Required for native/tooling compatibility |
-| **Android Device** | Physical ARM64 phone | USB debugging enabled (required for real download proof) |
+| **Android Device** | Physical ARM64 phone (Android 10 / API 29+) | USB debugging enabled (required for real download proof) |
 
 > [!NOTE]
 > **Expo Go is not supported.** ClipMate includes a custom native module, so use a development build or release build.
@@ -204,47 +205,47 @@ npx expo-doctor
 
 ---
 
-## 📌 Project Status
+## ?? Project Status
 
-**Current snapshot:** Core app and downloader features are implemented in code (including pause/resume and resumable interrupted downloads).  
+**Current snapshot:** Core app and downloader features are implemented in code (including pause/resume, resumable interrupted downloads, fixed headers, and theme-aware UI polish).  
 **Reality check:** Native download behavior still needs to be proven on a physical ARM64 Android device before claiming end-to-end reliability.
 
 | Phase | Scope | Status |
 |---|---|---:|
-| **1** | Repository, docs, agent skills | ✅ Done |
-| **2** | Native `yt-dlp` + FFmpeg proof on physical ARM64 device | ⚠️ Pending device proof |
-| **3** | Expo scaffold, routing, styling, theme tokens | ✅ Done |
-| **4** | Home / Saved / Settings UI | ✅ Done |
-| **5** | SQLite schema, migrations, repos, store wiring | ✅ Done |
-| **6** | Downloader integration, format selection, progress, cancel/pause/resume | 🟧 Code complete (device proof pending) |
-| **7** | Background/notifications/MediaStore groundwork | 🟧 Code complete (device proof pending) |
-| **8** | Full test matrix, profiling, recovery hardening | ⏳ Planned |
-| **9** | Final polish, signing, APK/AAB release | ⏳ Planned |
+| **1** | Repository, docs, agent skills | ? Done |
+| **2** | Native `yt-dlp` + FFmpeg proof on physical ARM64 device | ? Pending device proof |
+| **3** | Expo scaffold, routing, styling, theme tokens | ? Done |
+| **4** | Home / Saved / Settings UI | ? Done |
+| **5** | SQLite schema, migrations, repos, store wiring | ? Done |
+| **6** | Downloader integration, format selection, progress, cancel/pause/resume | ?? Code complete (device proof pending) |
+| **7** | Background/notifications/MediaStore groundwork | ?? Code complete (device proof pending) |
+| **8** | Full test matrix, profiling, recovery hardening | ? Planned |
+| **9** | Final polish, signing, APK/AAB release | ? Planned |
 
 > [!WARNING]
 > A download is only considered **working** when it is verified on a real ARM64 Android device (not emulator, not mocked).
 
 ---
 
-## 📚 Documentation
+## ?? Documentation
 
-- 📘 [Product Spec](docs/PRODUCT_SPEC.md)
-- 🏗️ [Architecture](docs/ARCHITECTURE.md)
-- 🧰 [Tech Stack](docs/TECH_STACK.md)
-- 🤖 [Android Integration](docs/ANDROID_INTEGRATION.md)
-- ⬇️ [Download Engine](docs/DOWNLOAD_ENGINE.md)
-- 🗃️ [Database Schema](docs/DATABASE_SCHEMA.md)
-- 🎨 [UI/UX Guidelines](docs/UI_UX_GUIDELINES.md)
-- 🔒 [Security & Privacy](docs/SECURITY_AND_PRIVACY.md)
-- 🧪 [Testing](docs/TESTING.md)
-- 📦 [Build & Release](docs/BUILD_AND_RELEASE.md)
-- 📝 [Decisions (ADRs)](docs/DECISIONS.md)
-- 🧭 [Agent Instructions](AGENTS.md)
-- 📏 [Engineering Rules](RULES.md)
+- [Product Spec](docs/PRODUCT_SPEC.md)
+- [Architecture](docs/ARCHITECTURE.md)
+- [Tech Stack](docs/TECH_STACK.md)
+- [Android Integration](docs/ANDROID_INTEGRATION.md)
+- [Download Engine](docs/DOWNLOAD_ENGINE.md)
+- [Database Schema](docs/DATABASE_SCHEMA.md)
+- [UI/UX Guidelines](docs/UI_UX_GUIDELINES.md)
+- [Security & Privacy](docs/SECURITY_AND_PRIVACY.md)
+- [Testing](docs/TESTING.md)
+- [Build & Release](docs/BUILD_AND_RELEASE.md)
+- [Decisions (ADRs)](docs/DECISIONS.md)
+- [Agent Instructions](AGENTS.md)
+- [Engineering Rules](RULES.md)
 
 ---
 
-## 🤝 Contributing (Humans & Agents)
+## ?? Contributing (Humans & Agents)
 
 1. Read [`AGENTS.md`](AGENTS.md)
 2. Read [`RULES.md`](RULES.md)
@@ -254,7 +255,7 @@ npx expo-doctor
 
 ---
 
-## ⚖️ Legal / Responsible Use
+## ?? Legal / Responsible Use
 
 - Download only content you own or have permission to download.
 - Respect creators' rights and platform terms of service.
@@ -262,7 +263,7 @@ npx expo-doctor
 
 ---
 
-## 📄 License
+## ?? License
 
 No project license has been finalized yet (see [`docs/DECISIONS.md`](docs/DECISIONS.md), ADR-010).  
 Third-party components (including `yt-dlp`, FFmpegKit fork, and dependencies) keep their own licenses.

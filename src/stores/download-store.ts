@@ -26,13 +26,24 @@ export const useDownloadStore = create<DownloadState>((set) => ({
   applyProgress: (progress) =>
     set((state) => {
       const prev = state.progress[progress.jobId];
-      const lockedTotal = prev?.totalBytes && prev.totalBytes > 0 ? prev.totalBytes : null;
-      const nextTotal = lockedTotal ?? (progress.totalBytes && progress.totalBytes > 0 ? progress.totalBytes : null);
+      const prevTotal = prev?.totalBytes && prev.totalBytes > 0 ? prev.totalBytes : null;
+      const downloaded = Math.max(0, progress.downloadedBytes ?? 0);
+      const incomingTotal = progress.totalBytes && progress.totalBytes > 0 ? progress.totalBytes : null;
+      // Ignore totals that are impossible (smaller than bytes already downloaded).
+      const usableIncoming = incomingTotal && incomingTotal >= downloaded ? incomingTotal : null;
+
+      let nextTotal = prevTotal ?? usableIncoming;
+      if (nextTotal !== null && downloaded > nextTotal) {
+        // Previously locked total was an underestimate; replace with a usable total or clear it.
+        nextTotal = usableIncoming;
+      }
+
       return {
         progress: {
           ...state.progress,
           [progress.jobId]: {
             ...progress,
+            downloadedBytes: downloaded,
             totalBytes: nextTotal,
           },
         },

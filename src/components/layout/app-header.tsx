@@ -10,18 +10,24 @@ export interface AppHeaderProps {
   subtitle?: string;
   /** Small count/status chip on the right, e.g. saved video count. */
   accessory?: React.ReactNode;
+  /** Replaces the default app icon. */
+  icon?: React.ReactNode;
+  /** Gap between icon and title. */
+  gap?: number;
 }
 
-export function AppHeader({ title, subtitle, accessory }: AppHeaderProps) {
+export function AppHeader({ title, subtitle, accessory, icon, gap = 12 }: AppHeaderProps) {
   return (
-    <View className="flex-row items-center gap-3 pb-3 pt-4">
-      <View className="h-11 w-11 overflow-hidden rounded-control">
-        <Image
-          source={HEADER_LOGO}
-          style={{ width: '100%', height: '100%' }}
-          contentFit="cover"
-          accessibilityIgnoresInvertColors
-        />
+    <View className="flex-row items-center pb-3 pt-4" style={{ gap }}>
+      <View className="h-11 w-11 items-center justify-center overflow-hidden rounded-control">
+        {icon ?? (
+          <Image
+            source={HEADER_LOGO}
+            style={{ width: '100%', height: '100%' }}
+            contentFit="cover"
+            accessibilityIgnoresInvertColors
+          />
+        )}
       </View>
       <View className="flex-1">
         <Text variant="title" accessibilityRole="header">

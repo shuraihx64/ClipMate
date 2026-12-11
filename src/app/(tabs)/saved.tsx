@@ -1,4 +1,4 @@
-﻿import { Check, FolderDown, Trash2, X } from 'lucide-react-native';
+import { Check, Download, FolderDown, Trash2, X } from 'lucide-react-native';
 import { useCallback, useEffect, useState } from 'react';
 import { FlatList, View } from 'react-native';
 import { Button, Dialog, Portal } from 'react-native-paper';
@@ -35,6 +35,22 @@ export default function SavedScreen(): React.ReactElement {
 
   return (
     <Screen>
+      <AppHeader
+        title="Saved"
+        gap={4}
+        icon={<Download size={24} color={palette.primary} strokeWidth={2} />}
+      />
+      {library.error ? (
+        <Text variant="caption" tone="danger" className="pb-2">
+          {library.error}
+        </Text>
+      ) : null}
+      {library.totals.videos > 0 ? (
+        <Text variant="caption" tone="muted" className="pb-2">
+          {library.totals.videos} {library.totals.videos === 1 ? 'video' : 'videos'}
+          {totalLabel ? ` ? ${totalLabel}` : ''}
+        </Text>
+      ) : null}
       <FlatList
         data={library.videos}
         keyExtractor={(job) => job.id}
@@ -44,22 +60,6 @@ export default function SavedScreen(): React.ReactElement {
         maxToRenderPerBatch={6}
         windowSize={7}
         removeClippedSubviews
-        ListHeaderComponent={
-          <View className="gap-3 pb-1">
-            <AppHeader title="Saved" />
-            {library.error ? (
-              <Text variant="caption" tone="danger">
-                {library.error}
-              </Text>
-            ) : null}
-            {library.totals.videos > 0 ? (
-              <Text variant="caption" tone="muted">
-                {library.totals.videos} {library.totals.videos === 1 ? 'video' : 'videos'}
-                {totalLabel ? ` • ${totalLabel}` : ''}
-              </Text>
-            ) : null}
-          </View>
-        }
         renderItem={renderItem}
         ListEmptyComponent={
           !library.loading ? (

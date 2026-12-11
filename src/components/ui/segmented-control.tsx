@@ -29,7 +29,7 @@ export function SegmentedControl<T extends string>({
   onChange,
   accessibilityLabel,
 }: SegmentedControlProps<T>) {
-  const { palette } = useResolvedTheme();
+  const { palette, theme } = useResolvedTheme();
   const [width, setWidth] = useState(0);
   const selectedIndex = Math.max(0, options.findIndex((option) => option.value === value));
   const x = useSharedValue(0);
@@ -65,7 +65,7 @@ export function SegmentedControl<T extends string>({
               bottom: 4,
               width: segmentWidth,
               borderRadius: 7,
-              backgroundColor: `${palette.primary}1A`,
+              backgroundColor: theme === 'light' ? `${palette.primary}2E` : `${palette.primary}1A`,
             },
             indicatorStyle,
           ]}
@@ -83,7 +83,12 @@ export function SegmentedControl<T extends string>({
             className="min-h-[40px] flex-1 flex-row items-center justify-center gap-1.5 rounded-[7px] px-2"
           >
             {option.icon ? option.icon(selected) : null}
-            <Text variant="label" tone={selected ? 'primary' : 'muted'} numberOfLines={1}>
+            <Text
+              variant="label"
+              tone={selected ? 'primary' : 'muted'}
+              numberOfLines={1}
+              style={selected && theme === 'light' ? { color: palette.primaryPressed } : undefined}
+            >
               {option.label}
             </Text>
           </Pressable>

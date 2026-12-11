@@ -59,14 +59,16 @@ function DownloadingIcon({ color }: { color: string }): React.ReactElement {
 }
 
 export const JobCard = memo(function JobCard({ job, progress, onPause, onResume, onCancel, onRetry, onDismiss }: JobCardProps): React.ReactElement {
-  const { palette, isDark } = useResolvedTheme();
+  const { palette } = useResolvedTheme();
   const active = isActiveStatus(job.status);
   const [thumbLoadedUrl, setThumbLoadedUrl] = useState<string | null>(null);
   const thumbLoaded = !!job.thumbnailUrl && thumbLoadedUrl === job.thumbnailUrl;
   const paused = job.status === 'paused';
 
-  const downloadedBytes = progress?.downloadedBytes ?? job.downloadedBytes;
-  const totalBytes = progress?.totalBytes ?? null;
+  const downloadedBytes = Math.max(0, progress?.downloadedBytes ?? job.downloadedBytes);
+  const rawTotalBytes = progress?.totalBytes ?? null;
+  // Guard against bad/partial total estimates (e.g. per-stream total shown as overall).
+  const totalBytes = rawTotalBytes && rawTotalBytes >= downloadedBytes ? rawTotalBytes : null;
   const speed = paused ? null : formatSpeed(progress?.speedBytesPerSecond ?? null);
   const eta = paused ? null : formatEta(progress?.etaSeconds ?? null);
   const transferred = formatBytes(downloadedBytes > 0 ? downloadedBytes : null);
@@ -75,7 +77,7 @@ export const JobCard = memo(function JobCard({ job, progress, onPause, onResume,
   const fraction = progress
     ? totalBytes && totalBytes > 0
       ? Math.min(1, downloadedBytes / totalBytes)
-      : progressFraction(job)
+      : null
     : progressFraction(job);
 
   const title = job.title ?? 'Preparing download';
@@ -148,7 +150,9 @@ export const JobCard = memo(function JobCard({ job, progress, onPause, onResume,
             <Text variant="numeric" tone="muted">
               {transferred && total
                 ? `${transferred} of ${total}${fraction !== null ? ` (${Math.round(fraction * 100)}%)` : ''}`
-                : (transferred ? `${transferred} downloaded` : (paused ? 'Paused — tap Resume to continue' : 'Starting...'))}
+                : (transferred
+                    ? `${transferred} downloaded`
+                    : (paused ? 'Paused - tap Resume to continue' : 'Starting...'))}
             </Text>
             <Text variant="numeric" tone="muted">
               {speed ?? ''}
@@ -180,14 +184,14 @@ export const JobCard = memo(function JobCard({ job, progress, onPause, onResume,
 
       {paused ? (
         <View className="flex-row gap-2">
-          <Button label="Resume" size="sm" icon={<Play size={15} color={isDark ? '#FFFFFF' : palette.onPrimary} />} onPress={onResume} className="self-start" />
+          <Button label="Resume" size="sm" icon={<Play size={15} color={palette.onPrimary} />} onPress={onResume} className="self-start" />
           <Button label="Cancel" variant="ghost" size="sm" icon={<X size={15} color={palette.fgMuted} />} onPress={onCancel} className="self-start" />
         </View>
       ) : null}
 
       {job.status === 'failed' ? (
         <View className="flex-row gap-2">
-          <Button label="Retry" size="sm" icon={<RotateCcw size={15} color={isDark ? '#FFFFFF' : palette.onPrimary} />} onPress={onRetry} className="self-start" />
+          <Button label="Retry" size="sm" icon={<RotateCcw size={15} color={palette.onPrimary} />} onPress={onRetry} className="self-start" />
           <Button label="Dismiss" variant="ghost" size="sm" icon={<X size={15} color={palette.fgMuted} />} onPress={onDismiss} className="self-start" />
         </View>
       ) : null}

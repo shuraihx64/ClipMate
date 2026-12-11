@@ -1,7 +1,8 @@
 import { useRouter } from 'expo-router';
+import { useEffect } from 'react';
 import * as Linking from 'expo-linking';
 import { ArrowLeft, BookOpen, Bug, ExternalLink, GitBranch, Scale, Tag } from 'lucide-react-native';
-import { Pressable, ScrollView, View } from 'react-native';
+import { BackHandler, Pressable, ScrollView, View } from 'react-native';
 
 import { Screen } from '@/components/layout/screen';
 import { IconButton } from '@/components/ui/button';
@@ -42,26 +43,38 @@ export default function LicencesScreen(): React.ReactElement {
   const handleBack = () => {
     if (router.canGoBack()) {
       router.back();
-      return;
+    } else {
+      router.replace('/(tabs)/settings');
     }
-    router.replace('/(tabs)/settings');
   };
+
+  useEffect(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (router.canGoBack()) {
+        router.back();
+      } else {
+        router.replace('/(tabs)/settings');
+      }
+      return true;
+    });
+    return () => sub.remove();
+  }, [router]);
 
   return (
     <Screen>
-      <ScrollView contentContainerStyle={{ paddingBottom: 32 }} showsVerticalScrollIndicator={false}>
+      <View className="flex-row items-center gap-2 pb-1 pt-4">
+        <IconButton
+          accessibilityLabel="Back"
+          onPress={handleBack}
+          icon={<ArrowLeft size={20} color={palette.fg} />}
+        />
+        <View className="flex-1">
+          <Text variant="title" accessibilityRole="header">Licences</Text>
+          <Text variant="caption" tone="muted">Open-source software and project links</Text>
+        </View>
+      </View>
+      <ScrollView contentContainerStyle={{ paddingBottom: 32, paddingTop: 8 }} showsVerticalScrollIndicator={false}>
         <View className="gap-4">
-          <View className="flex-row items-center gap-2 pb-1 pt-4">
-            <IconButton
-              accessibilityLabel="Back"
-              onPress={handleBack}
-              icon={<ArrowLeft size={20} color={palette.fg} />}
-            />
-            <View className="flex-1">
-              <Text variant="title" accessibilityRole="header">Licences</Text>
-              <Text variant="caption" tone="muted">Open-source software and project links</Text>
-            </View>
-          </View>
 
           <Card className="gap-2">
             <View className="flex-row items-center gap-2">
