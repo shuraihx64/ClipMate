@@ -20,12 +20,12 @@
 </p>
 
 <p align="center">
-  <a href="#-highlights">Highlights</a> ?
-  <a href="#-features">Features</a> ?
-  <a href="#-how-it-works">How It Works</a> ?
-  <a href="#-tech-stack">Tech Stack</a> ?
-  <a href="#-getting-started">Getting Started</a> ?
-  <a href="#-project-status">Status</a> ?
+  <a href="#-highlights">Highlights</a> •
+  <a href="#-features">Features</a> •
+  <a href="#-how-it-works">How It Works</a> •
+  <a href="#-tech-stack">Tech Stack</a> •
+  <a href="#-getting-started">Getting Started</a> •
+  <a href="#-project-status">Status</a> •
   <a href="#-documentation">Docs</a>
 </p>
 
