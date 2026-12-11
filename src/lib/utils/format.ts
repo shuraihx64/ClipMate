@@ -43,3 +43,18 @@ export function formatDuration(seconds: number | null): string | null {
   const rest = total % 60;
   return `${minutes}:${rest.toString().padStart(2, '0')}`;
 }
+
+export function formatResolution(resolution: string | null): string | null {
+  if (!resolution) return null;
+  const trimmed = resolution.trim();
+  if (!trimmed) return null;
+  if (/^\d{3,4}p$/i.test(trimmed)) return trimmed.toLowerCase();
+  const match = trimmed.match(/(\d{2,5})\s*[x?]\s*(\d{2,5})/i);
+  if (match) {
+    const h = Math.max(Number(match[1]), Number(match[2]));
+    if (Number.isFinite(h) && h > 0) return `${h}p`;
+  }
+  const n = Number(trimmed);
+  if (Number.isFinite(n) && n > 0) return `${Math.round(n)}p`;
+  return trimmed;
+}

@@ -1,9 +1,9 @@
 ﻿import { AlertCircle, Ban, CheckCircle2, Loader2, Pause, Play, RotateCcw, X } from 'lucide-react-native';
-import { memo } from 'react';
+import { Image } from 'expo-image';
+import { memo, useState } from 'react';
 import { View } from 'react-native';
 
 import { SpinningIcon } from '@/components/ui/animated-icon';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { ProgressBar } from '@/components/ui/progress-bar';
@@ -27,6 +27,8 @@ export interface JobCardProps {
 export const JobCard = memo(function JobCard({ job, progress, onPause, onResume, onCancel, onRetry, onDismiss }: JobCardProps): React.ReactElement {
   const { palette, isDark } = useResolvedTheme();
   const active = isActiveStatus(job.status);
+  const [thumbLoadedUrl, setThumbLoadedUrl] = useState<string | null>(null);
+  const thumbLoaded = !!job.thumbnailUrl && thumbLoadedUrl === job.thumbnailUrl;
   const paused = job.status === 'paused';
 
   const downloadedBytes = progress?.downloadedBytes ?? job.downloadedBytes;
@@ -61,20 +63,47 @@ export const JobCard = memo(function JobCard({ job, progress, onPause, onResume,
 
   return (
     <Card className="gap-3">
-      <View className="flex-row items-start justify-between gap-3">
+      <View className="flex-row items-start gap-3">
+        <View
+          className="items-center justify-center overflow-hidden rounded-control bg-surface-alt"
+          style={{ width: 72, height: 72 }}
+        >
+          {!thumbLoaded ? (
+            <View className="absolute inset-0 items-center justify-center">
+              {statusIcon}
+            </View>
+          ) : null}
+          {job.thumbnailUrl ? (
+            <Image
+              source={{ uri: job.thumbnailUrl }}
+              style={{ width: 72, height: 72 }}
+              contentFit="cover"
+              transition={150}
+              recyclingKey={job.id}
+              onLoad={() => setThumbLoadedUrl(job.thumbnailUrl ?? null)}
+              onError={() => setThumbLoadedUrl(null)}
+            />
+          ) : null}
+        </View>
         <View className="flex-1 gap-1">
-          <Text variant="body" className="font-medium" numberOfLines={2}>
-            {title}
-          </Text>
+          <View className="flex-row items-start justify-between gap-2">
+            <Text variant="body" className="font-medium flex-1" numberOfLines={2}>
+              {title}
+            </Text>
+            <View className="rounded-full bg-surface-alt px-2 py-0.5">
+              <Text variant="caption" tone="muted" numberOfLines={1} className="text-[11px]">
+                {platformLabel(job.platform)}
+              </Text>
+            </View>
+          </View>
           <View className="flex-row items-center gap-1.5">
             {statusIcon}
-            <Text variant="caption" tone="muted">
+            <Text variant="caption" tone="muted" numberOfLines={1} className="flex-1">
               {label}
               {job.uploader ? ` • ${job.uploader}` : ''}
             </Text>
           </View>
         </View>
-        <Badge label={platformLabel(job.platform)} />
       </View>
 
       {(active || paused) ? (
@@ -87,11 +116,11 @@ export const JobCard = memo(function JobCard({ job, progress, onPause, onResume,
             <Text variant="numeric" tone="muted">
               {transferred && total
                 ? `${transferred} of ${total}${fraction !== null ? ` (${Math.round(fraction * 100)}%)` : ''}`
-                : (transferred ? `${transferred} downloaded` : (paused ? 'Paused ? tap Resume to continue' : 'Starting...'))}
+                : (transferred ? `${transferred} downloaded` : (paused ? 'Paused — tap Resume to continue' : 'Starting...'))}
             </Text>
             <Text variant="numeric" tone="muted">
               {speed ?? ''}
-              {speed && eta ? ' ? ' : ''}
+              {speed && eta ? ' • ' : ''}
               {eta ?? ''}
             </Text>
           </View>
@@ -126,7 +155,7 @@ export const JobCard = memo(function JobCard({ job, progress, onPause, onResume,
 
       {job.status === 'failed' ? (
         <View className="flex-row gap-2">
-          <Button label="Retry" size="sm" icon={<RotateCcw size={15} color={palette.onPrimary} />} onPress={onRetry} className="self-start" />
+          <Button label="Retry" size="sm" icon={<RotateCcw size={15} color={isDark ? '#FFFFFF' : palette.onPrimary} />} onPress={onRetry} className="self-start" />
           <Button label="Dismiss" variant="ghost" size="sm" icon={<X size={15} color={palette.fgMuted} />} onPress={onDismiss} className="self-start" />
         </View>
       ) : null}

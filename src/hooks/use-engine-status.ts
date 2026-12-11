@@ -38,7 +38,7 @@ export function useEngineStatus(): EngineStatusResult {
         setReason('start-failed');
       }
     } catch (cause: unknown) {
-      if (__DEV__) console.warn('[grabber] engine probe failed', cause);
+      if (__DEV__) console.warn('[clipmate] engine probe failed', cause);
       setStatus('unavailable');
       setInfo(null);
       setReason('start-failed');

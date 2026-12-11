@@ -37,7 +37,7 @@ ANDROID_HOME=C:\Users\<user>\AppData\Local\Android\Sdk
 ## 2. First-time setup
 
 ```bash
-git clone <repo> && cd Grabber
+git clone <repo> && cd ClipMate
 npm ci
 npx expo-doctor                     # passes except the expected non-CNG warning (ADR-004)
 npx expo run:android                # dev build installs a debug APK
@@ -49,8 +49,8 @@ Expo Go is not supported at any point: the app requires Chaquopy, FFmpeg and cus
 
 | Field | Value | Where |
 |---|---|---|
-| Package id | `com.grabber.app` (confirm before first release) | `app.json` → `android.package` |
-| Display name | Grabber | `app.json` → `name` |
+| Package id | `com.clipmate.app` (confirm before first release) | `app.json` → `android.package` |
+| Display name | ClipMate | `app.json` → `name` |
 | Version | `version` (semver, user-visible) | `app.json` |
 | Version code | `android.versionCode` (monotonic integer) | `app.json` |
 | minSdk | 29 (ADR-014) | `android/gradle.properties` |
@@ -84,16 +84,16 @@ not install.
 - Create one upload keystore, store it outside the repository and back it up:
 
 ```bash
-keytool -genkeypair -v -keystore grabber-upload.jks -alias grabber \
+keytool -genkeypair -v -keystore clipmate-upload.jks -alias clipmate \
   -keyalg RSA -keysize 4096 -validity 10000
 ```
 
 - Credentials go in `android/keystore.properties` (git-ignored) or CI secrets:
 
 ```properties
-storeFile=../../grabber-upload.jks
+storeFile=../../clipmate-upload.jks
 storePassword=...
-keyAlias=grabber
+keyAlias=clipmate
 keyPassword=...
 ```
 

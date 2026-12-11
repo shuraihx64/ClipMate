@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to Grabber are documented here.
+All notable changes to ClipMate are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
@@ -30,11 +30,11 @@ phase milestone is tagged on `main`.
 - `DownloadManager`: validate → dedupe → persist → extract → select → start, with throttled live
   progress, cancel, retry, MediaStore-aware deletion and cold-start reconciliation (`INTERRUPTED`
   when the worker no longer owns a row).
-- Local Expo module `modules/grabber-downloader`: Chaquopy 17.2 with Python 3.14 and pinned
-  `yt-dlp==2026.12.6`, FFmpegKit `-c copy` remux, MediaStore publication to `Movies/Grabber` and
+- Local Expo module `modules/clipmate-downloader`: Chaquopy 17.2 with Python 3.14 and pinned
+  `yt-dlp==2026.12.6`, FFmpegKit `-c copy` remux, MediaStore publication to `Movies/ClipMate` and
   typed `onProgress`/`onFinished` events validated by strict Zod schemas.
 - Home shows a real Activity list with progress, speed, ETA, cancel/retry/dismiss, plus Android
-  Share-to-Grabber (`ACTION_SEND`) intake; Saved lists completed videos with search, platform
+  Share-to-ClipMate (`ACTION_SEND`) intake; Saved lists completed videos with search, platform
   filter, sort, play, share, copy source URL, delete-from-device and remove-from-history; Settings
   writes through SQLite with optimistic mirroring and a visible revert on failure (theme, quality
   ceiling, container, simultaneous downloads, Wi-Fi only, subtitles, metadata, thumbnail, storage
@@ -54,7 +54,7 @@ phase milestone is tagged on `main`.
 - Download actions now go through `DownloadManager`; the previous direct-native `service.ts` is gone.
 - Settings are persisted to `app_settings`; the Zustand stores are mirrors with `apply*` actions
   only, never the source of truth.
-- `modules/grabber-downloader` is the only place Python, FFmpeg and MediaStore are touched
+- `modules/clipmate-downloader` is the only place Python, FFmpeg and MediaStore are touched
   (ADR-015); `android/app` stays free of engine wiring.
 - The FFmpeg artifact is fixed at `io.github.maitrungduc1410:ffmpeg-kit-min:9.0.2` (ADR-002). It has
   no `x86_64` binaries, so emulator builds report FFmpeg as unavailable and refuse split-stream
@@ -81,7 +81,7 @@ Phase 1: repository and engineering foundation. No application code yet.
   `expo-design-system`, `expo-native-ui`, `expo-ui`, `expo-animation`, `expo-module`,
   `expo-dev-client`, `expo-data-fetching`, `expo-examples`, `expo-upgrade`, …),
   `vercel-react-native-skills`, and the official `expo-sqlite` skill, with `skills-lock.json`.
-- Project-specific skill `.agents/skills/grabber-project/` with `architecture.md`,
+- Project-specific skill `.agents/skills/clipmate-project/` with `architecture.md`,
   `downloader.md` and `android.md` references.
 - Repository hygiene: `.gitignore` (Expo, Android build output, Chaquopy bytecode, signing material),
   `.gitattributes` (LF normalisation, binary markers) and `.editorconfig`.

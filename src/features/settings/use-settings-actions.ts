@@ -164,7 +164,7 @@ export function useSettingsActions(): SettingsActions {
     setDownloadLocation: (location: string) => {
       const store = useSettingsStore.getState();
       const previous = store.downloadLocation;
-      const next = location.trim() || 'Movies/Grabber';
+      const next = location.trim() || 'Movies/ClipMate';
       return withRevert(
         () => store.applyDownloadLocation(next),
         () => useSettingsStore.getState().applyDownloadLocation(previous),

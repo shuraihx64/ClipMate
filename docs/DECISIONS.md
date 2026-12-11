@@ -92,7 +92,7 @@ reproducible and debuggable in Android Studio. Documented in `AGENTS.md` and `BU
 
 ---
 
-## ADR-005 — Publish downloads through MediaStore to `Movies/Grabber/`
+## ADR-005 — Publish downloads through MediaStore to `Movies/ClipMate/`
 
 **Status:** Accepted
 
@@ -100,7 +100,7 @@ reproducible and debuggable in Android Studio. Documented in `AGENTS.md` and `BU
 unnecessary and hostile; scoped storage is mandatory on modern Android.
 
 **Decision.** Write to app-private temp, then insert into `MediaStore.Video` with
-`RELATIVE_PATH = Movies/Grabber`, `IS_PENDING = 1`, stream the bytes, clear the flag, read back size
+`RELATIVE_PATH = Movies/ClipMate`, `IS_PENDING = 1`, stream the bytes, clear the flag, read back size
 and MIME, and persist the content URI.
 
 **Consequences.** No storage permissions; correct MIME types matter; MediaStore may rename on
@@ -295,9 +295,9 @@ for the interpreter, the worker pool, job cancellation and the MediaStore calls,
 needs one typed, optional boundary. Putting the plugin in `android/app` would couple the app shell to
 Python and make the engine harder to remove or reason about.
 
-**Decision.** Create `modules/grabber-downloader`, a local Expo module discovered by autolinking.
+**Decision.** Create `modules/clipmate-downloader`, a local Expo module discovered by autolinking.
 It applies Chaquopy 17.2 (Python 3.14, pip-pinned `yt-dlp`), depends on
-`ffmpeg-kit-min:9.0.2`, and implements `GrabberDownloader` with `probe`, `extract`, `start`,
+`ffmpeg-kit-min:9.0.2`, and implements `ClipMateDownloader` with `probe`, `extract`, `start`,
 `cancel`, `getJob`, `deleteVideo` plus `onProgress`/`onFinished` events. Python returns JSON strings
 only; Kotlin parses them, and TypeScript validates every payload with strict Zod schemas. ABIs are
 `arm64-v8a` and `x86_64`.

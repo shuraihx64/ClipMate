@@ -1,4 +1,4 @@
-﻿import { Activity } from 'lucide-react-native';
+import { Activity, Globe2 } from 'lucide-react-native';
 import { useCallback, useMemo } from 'react';
 import { FlatList, View } from 'react-native';
 
@@ -46,9 +46,27 @@ export default function HomeScreen(): React.ReactElement {
         removeClippedSubviews
         ListHeaderComponent={
           <View className="gap-4">
-            <AppHeader title="Grabber" subtitle="Paste a link. That's it." />
+            <AppHeader title="ClipMate" subtitle="Paste a link. That's it." />
             <DownloadComposer />
             {status === 'unavailable' ? <EngineNotice reason={reason} /> : null}
+            {!loading ? (
+              <View className="items-center pt-1">
+                <View
+                  className="flex-row items-center gap-3 rounded-full border px-5 py-3"
+                  style={{ borderColor: palette.line, backgroundColor: palette.surfaceAlt }}
+                >
+                  <View
+                    className="h-8 w-8 items-center justify-center rounded-xl"
+                    style={{ backgroundColor: palette.primary + '18' }}
+                  >
+                    <Globe2 size={16} color={palette.primary} />
+                  </View>
+                  <Text variant="body" tone="muted">
+                    Works with <Text variant="body" className="font-semibold" style={{ color: palette.primary }}>1000+</Text> sites
+                  </Text>
+                </View>
+              </View>
+            ) : null}
             <View className="flex-row items-center justify-between pt-1">
               <Text variant="section">Activity</Text>
               <Text variant="caption" tone="muted">
@@ -64,7 +82,7 @@ export default function HomeScreen(): React.ReactElement {
         renderItem={renderItem}
         ListEmptyComponent={
           loading ? undefined : (
-            <Card className="items-center gap-2 py-6">
+            <Card className="items-center gap-2 py-20">
               <Activity size={20} color={palette.fgMuted} />
               <Text variant="body" tone="muted" className="text-center">
                 Downloads in progress show up here.

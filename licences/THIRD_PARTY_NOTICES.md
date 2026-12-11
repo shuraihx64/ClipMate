@@ -1,6 +1,6 @@
 # Third-Party Notices
 
-Grabber bundles the following open-source components:
+ClipMate bundles the following open-source components:
 
 | Component | Version / Line | Licence | Notes |
 |---|---|---|---|

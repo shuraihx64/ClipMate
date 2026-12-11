@@ -117,7 +117,7 @@ format: <explicit format id>
 The two files are then remuxed by the native module with FFmpeg `-c copy`; yt-dlp is never asked to
 merge, because the FFmpeg CLI does not exist on the device (only the FFmpegKit library does).
 
-Key options, as implemented in `grabber/downloader.py`:
+Key options, as implemented in `clipmate/downloader.py`:
 
 | Option | Value |
 |---|---|
@@ -198,7 +198,7 @@ MediaStore publication, and the job only becomes `COMPLETED` after publication r
 
 | Code | User copy | Retryable |
 |---|---|---|
-| `UNSUPPORTED_URL` | "Grabber handles public Facebook and TikTok links." | no |
+| `UNSUPPORTED_URL` | "ClipMate handles public Facebook and TikTok links." | no |
 | `VIDEO_UNAVAILABLE` | "This video is no longer available." | no |
 | `LOGIN_REQUIRED` | "This video is private or needs a login, so it can't be saved." | no |
 | `NO_FORMAT_BELOW_CEILING` | "No format at or below your 720p limit was offered. Raise the limit in Settings." | no |

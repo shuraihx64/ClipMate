@@ -1,7 +1,6 @@
-﻿import { Check, ChevronRight, SlidersHorizontal, X } from 'lucide-react-native';
+import { Check, ChevronRight, SlidersHorizontal, X } from 'lucide-react-native';
 import { useState } from 'react';
-import { Pressable, View } from 'react-native';
-import { Modal, Portal } from 'react-native-paper';
+import { Modal, Pressable, View } from 'react-native';
 
 import { SettingRow } from '@/components/settings/setting-row';
 import { IconButton } from '@/components/ui/button';
@@ -46,44 +45,42 @@ export function QualityPickerRow({ value, onChange }: QualityPickerRowProps): Re
         }
       />
 
-      <Portal>
-        <Modal visible={open} onDismiss={() => setOpen(false)} contentContainerStyle={{ justifyContent: 'flex-end', margin: 0, flex: 1 }}>
-          <Pressable className="flex-1 justify-end" onPress={() => setOpen(false)}>
-            <Pressable onPress={(event) => event.stopPropagation()} className="rounded-t-card border-t border-line bg-surface px-5 pb-8 pt-4">
-              <View className="mb-3 flex-row items-center justify-between">
-                <View>
-                  <Text variant="section">Quality ceiling</Text>
-                  <Text variant="caption" tone="muted">If nothing fits, the download fails instead of going higher.</Text>
-                </View>
-                <IconButton accessibilityLabel="Close quality picker" onPress={() => setOpen(false)} icon={<X size={20} color={palette.fgMuted} />} />
+      <Modal visible={open} transparent animationType="slide" onRequestClose={() => setOpen(false)}>
+        <Pressable className="flex-1 justify-end" style={{ backgroundColor: 'rgba(0,0,0,0.25)' }} onPress={() => setOpen(false)}>
+          <Pressable onPress={(event) => event.stopPropagation()} className="rounded-t-card border-t border-line bg-surface px-5 pb-8 pt-4">
+            <View className="mb-3 flex-row items-center justify-between">
+              <View>
+                <Text variant="section">Quality ceiling</Text>
+                <Text variant="caption" tone="muted">If nothing fits, the download fails instead of going higher.</Text>
               </View>
+              <IconButton accessibilityLabel="Close quality picker" onPress={() => setOpen(false)} icon={<X size={20} color={palette.fgMuted} />} />
+            </View>
 
-              <View className="overflow-hidden rounded-card border border-line bg-bg">
-                {CEILING_OPTIONS.map((height, index) => {
-                  const selected = height === value;
-                  const meta = QUALITY_META[height] ?? { label: `${height}p`, hint: '' };
-                  return (
-                    <Pressable
-                      key={height}
-                      accessibilityRole="radio"
-                      accessibilityState={{ selected }}
-                      accessibilityLabel={`${meta.label} ${meta.hint}`}
-                      onPress={() => { onChange(height); setOpen(false); }}
-                      className={`min-h-[48px] flex-row items-center justify-between px-4 py-3 ${index > 0 ? 'border-t border-line' : ''} ${selected ? 'bg-surface-alt' : 'bg-transparent'}`}
-                    >
-                      <View className="flex-row items-center gap-2.5">
-                        <Text variant="body" className="font-medium" tone={selected ? 'primary' : 'default'}>{meta.label}</Text>
-                        {meta.hint ? <Text variant="caption" tone="muted">{meta.hint}</Text> : null}
-                      </View>
-                      {selected ? <Check size={18} color={palette.primary} /> : null}
-                    </Pressable>
-                  );
-                })}
-              </View>
-            </Pressable>
+            <View className="overflow-hidden rounded-card border border-line bg-bg">
+              {CEILING_OPTIONS.map((height, index) => {
+                const selected = height === value;
+                const meta = QUALITY_META[height] ?? { label: `${height}p`, hint: '' };
+                return (
+                  <Pressable
+                    key={height}
+                    accessibilityRole="radio"
+                    accessibilityState={{ selected }}
+                    accessibilityLabel={`${meta.label} ${meta.hint}`}
+                    onPress={() => { onChange(height); setOpen(false); }}
+                    className={`min-h-[48px] flex-row items-center justify-between px-4 py-3 ${index > 0 ? 'border-t border-line' : ''} ${selected ? 'bg-surface-alt' : 'bg-transparent'}`}
+                  >
+                    <View className="flex-row items-center gap-2.5">
+                      <Text variant="body" className="font-medium" tone={selected ? 'primary' : 'default'}>{meta.label}</Text>
+                      {meta.hint ? <Text variant="caption" tone="muted">{meta.hint}</Text> : null}
+                    </View>
+                    {selected ? <Check size={18} color={palette.primary} /> : null}
+                  </Pressable>
+                );
+              })}
+            </View>
           </Pressable>
-        </Modal>
-      </Portal>
+        </Pressable>
+      </Modal>
     </>
   );
 }

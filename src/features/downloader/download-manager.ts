@@ -106,12 +106,12 @@ export class DownloadManager {
       deps.downloadOptions ??
       (() => ({
         wifiOnly: false,
-        downloadSubtitles: false,
+        downloadSubtitles: true,
         includeChapters: true,
         embedMetadata: true,
-        embedThumbnail: false,
+        embedThumbnail: true,
         audioFormat: 'mp3' as const,
-        downloadLocation: 'Movies/Grabber',
+        downloadLocation: 'Movies/ClipMate',
       }));
   }
 
@@ -155,7 +155,7 @@ export class DownloadManager {
     if (!this.port) {
       return {
         ok: false,
-        error: makeError('ENGINE_UNAVAILABLE', 'GrabberDownloader is not present in this build.'),
+        error: makeError('ENGINE_UNAVAILABLE', 'ClipMateDownloader is not present in this build.'),
       };
     }
 
@@ -264,6 +264,14 @@ export class DownloadManager {
 
     const { metadata } = extraction;
     const existing = await this.store.findById(jobId);
+    const expectedTotalBytes = (() => {
+      if (selection.kind === 'merge') {
+        const a = selection.video.filesizeBytes;
+        const b = selection.audio.filesizeBytes;
+        return a != null && b != null ? a + b : (a ?? b ?? null);
+      }
+      return selection.format.filesizeBytes ?? null;
+    })();
     await this.store.updateJob(
       jobId,
       {
@@ -290,6 +298,18 @@ export class DownloadManager {
       },
       this.now(),
     );
+    if (expectedTotalBytes && expectedTotalBytes > 0) {
+      for (const listener of this.progressListeners) {
+        listener({
+          jobId,
+          status: 'downloading',
+          downloadedBytes: existing?.downloadedBytes ?? 0,
+          totalBytes: expectedTotalBytes,
+          speedBytesPerSecond: null,
+          etaSeconds: null,
+        });
+      }
+    }
 
     try {
       const options = this.downloadOptions();
@@ -310,7 +330,11 @@ export class DownloadManager {
               : null,
         container: selection.container,
         title: metadata.title,
+        uploader: metadata.uploader,
+        thumbnailUrl: metadata.thumbnailUrl,
+        webpageUrl: metadata.webpageUrl,
         maxConcurrent: this.maxConcurrent(),
+        chapters: options.includeChapters ? metadata.chapters : [],
         ...options,
       });
     } catch (cause) {
@@ -347,6 +371,13 @@ export class DownloadManager {
         // fall through to local pause state
       }
     }
+    if (!this.pauseRequested.has(jobId)) {
+      // Pause intent was consumed by a finished event or cleared by resume.
+      return;
+    }
+    this.pauseRequested.delete(jobId);
+    const current = await this.store.findById(jobId);
+    if (!current || !isActiveStatus(current.status)) return;
     await this.store.updateJob(jobId, { status: 'paused' }, this.now());
     void this.emitJob(jobId);
   }
@@ -449,6 +480,10 @@ export class DownloadManager {
   private async handleProgress(progress: DownloadProgress): Promise<void> {
     const now = this.now();
 
+    if (this.pauseRequested.has(progress.jobId)) {
+      return;
+    }
+
     const lastEmit = this.lastEmittedAt.get(progress.jobId) ?? 0;
     if (now - lastEmit >= this.emitIntervalMs) {
       this.lastEmittedAt.set(progress.jobId, now);
@@ -473,6 +508,10 @@ export class DownloadManager {
         downloadedBytes: progress.downloadedBytes,
       };
       if (percent !== undefined) patch.progress = percent;
+      const current = await this.store.findById(progress.jobId);
+      if (!current || current.status === 'paused' || current.status === 'cancelled' || current.status === 'completed' || current.status === 'failed') {
+        return;
+      }
       await this.store.updateJob(progress.jobId, patch, now);
     }
   }
@@ -522,8 +561,8 @@ export class DownloadManager {
     } else {
       const wasPaused = this.pauseRequested.delete(jobId);
       const current = await this.store.findById(jobId);
-      // If user resumed quickly, ignore stale cancellation from the paused worker.
-      if (!wasPaused && current && (current.status === 'queued' || current.status === 'extracting' || current.status === 'downloading' || current.status === 'merging' || current.status === 'finalizing')) {
+      // If user resumed quickly, ignore stale cancellation from the old worker.
+      if (!wasPaused && current && (isActiveStatus(current.status) || current.status === 'paused')) {
         return;
       }
       await this.store.updateJob(

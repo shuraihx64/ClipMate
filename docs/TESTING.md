@@ -106,7 +106,7 @@ platforms change without notice and would make CI flaky.
 | Background | lock screen mid-download → still progressing; notification updates |
 | Notification | actions cancel and open the app |
 | Kill | force-stop mid-download → relaunch shows interrupted, retry works |
-| Storage | file exists in `Movies/Grabber/`, plays in system player, share works |
+| Storage | file exists in `Movies/ClipMate/`, plays in system player, share works |
 | Offline | start download with airplane mode → clear retryable error |
 | Themes | all four modes across all three tabs, including dialogs and sheets |
 | Scale | 200% font, small screen (≤ 5.5"), no clipping |

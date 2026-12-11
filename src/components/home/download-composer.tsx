@@ -1,8 +1,7 @@
-﻿import * as Clipboard from 'expo-clipboard';
+import * as Clipboard from 'expo-clipboard';
 import { Check, Download, Music2, Video, X } from 'lucide-react-native';
 import { useCallback, useMemo, useState } from 'react';
-import { Pressable, View } from 'react-native';
-import { Modal, Portal } from 'react-native-paper';
+import { Modal, Pressable, View } from 'react-native';
 
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -11,6 +10,7 @@ import { SegmentedControl } from '@/components/ui/segmented-control';
 import { Text } from '@/components/ui/text';
 import { UrlInput } from '@/components/ui/url-input';
 import { errorTitle } from '@/features/downloader/errors';
+import { formatBytes } from '@/lib/utils/format';
 import { parseVideoUrl } from '@/features/downloader/url-validation';
 import { useDownloadAction } from '@/hooks/use-download-action';
 import { useEngineStatus } from '@/hooks/use-engine-status';
@@ -25,6 +25,7 @@ interface QualityOption {
   id: string;
   label: string;
   hint?: string;
+  sizeBytes?: number | null;
   formatId: string;
 }
 
@@ -44,29 +45,58 @@ function buildVideoOptions(formats: FormatSummary[]): QualityOption[] {
       byHeight.set(f.height, f);
     }
   }
+
+  const bestAudio = formats
+    .filter((f) => f.audioCodec && f.audioCodec !== 'none' && (!f.videoCodec || f.videoCodec === 'none'))
+    .sort((a, b) => (b.bitrate ?? 0) - (a.bitrate ?? 0))[0];
+
   return [...byHeight.entries()]
     .sort((a, b) => b[0] - a[0])
-    .map(([height, f]) => ({
-      id: String(height),
-      label: `${height}p`,
-      hint: f.fps ? `${Math.round(f.fps)} fps` : undefined,
-      formatId: f.formatId,
-    }));
+    .map(([height, f]) => {
+      const isCombined = !!(f.audioCodec && f.audioCodec !== 'none' && f.videoCodec && f.videoCodec !== 'none');
+      const totalSize = isCombined
+        ? (f.filesizeBytes ?? null)
+        : (f.filesizeBytes != null && bestAudio?.filesizeBytes != null
+            ? f.filesizeBytes + bestAudio.filesizeBytes
+            : (f.filesizeBytes ?? null));
+      return {
+        id: String(height),
+        label: `${height}p`,
+        hint: f.fps ? `${Math.round(f.fps)} fps` : undefined,
+        sizeBytes: totalSize,
+        formatId: f.formatId,
+      };
+    });
 }
 
 function buildAudioOptions(formats: FormatSummary[]): QualityOption[] {
   const audio = formats
     .filter((f) => f.audioCodec && f.audioCodec !== 'none' && (!f.videoCodec || f.videoCodec === 'none'))
     .sort((a, b) => (b.bitrate ?? 0) - (a.bitrate ?? 0));
-  const seen = new Set<string>();
-  const options: QualityOption[] = [];
-  for (const f of audio) {
-    const label = audioLabel(f);
-    if (seen.has(label)) continue;
-    seen.add(label);
-    options.push({ id: f.formatId, label, hint: f.ext?.toUpperCase(), formatId: f.formatId });
-  }
-  return options;
+  if (audio.length === 0) return [];
+
+  const maxBitrate = Math.max(...audio.map((f) => f.bitrate ?? 0), 0);
+  const targets = [320, 192, 128, 64] as const;
+
+  const available = targets.filter((target) => {
+    if (maxBitrate <= 0) return target === 128; // unknown bitrate: show a sensible default
+    return maxBitrate >= target - 16;
+  });
+  const selectedTargets = available.length > 0 ? available : [64];
+
+  return selectedTargets.map((target) => {
+      let best = audio[0]!;
+      let bestScore = Number.POSITIVE_INFINITY;
+      for (const f of audio) {
+        const br = f.bitrate ?? 0;
+        const score = br > 0 ? Math.abs(br - target) : Math.abs(128 - target) + 1000;
+        if (score < bestScore) {
+          bestScore = score;
+          best = f;
+        }
+      }
+      return { id: String(target), label: `${target} kbps`, hint: best.ext?.toUpperCase(), sizeBytes: best.filesizeBytes, formatId: best.formatId };
+    });
 }
 
 export function DownloadComposer() {
@@ -172,7 +202,7 @@ export function DownloadComposer() {
   return (
     <Card className="gap-3">
       <View className="gap-1">
-        <Text variant="section">Download a video</Text>
+        <Text variant="section">Download as video or audio</Text>
       </View>
 
       <UrlInput
@@ -232,9 +262,9 @@ export function DownloadComposer() {
         icon={<Download size={18} color="#FFFFFF" />}
       />
 
-      <Portal>
-        <Modal visible={pickerOpen} onDismiss={() => setPickerOpen(false)} contentContainerStyle={{ marginTop: 'auto' }}>
-          <View className="rounded-t-card border-t border-line bg-surface px-5 pb-8 pt-4">
+      <Modal visible={pickerOpen} transparent animationType="slide" onRequestClose={() => setPickerOpen(false)}>
+        <Pressable className="flex-1 justify-end" style={{ backgroundColor: 'rgba(0,0,0,0.25)' }} onPress={() => setPickerOpen(false)}>
+          <Pressable onPress={(event) => event.stopPropagation()} className="rounded-t-card border-t border-line bg-surface px-5 pb-8 pt-4">
             <View className="mb-3 flex-row items-center justify-between">
               <View>
                 <Text variant="section">{mediaType === 'audio' ? 'Select audio quality' : 'Select video quality'}</Text>
@@ -264,6 +294,7 @@ export function DownloadComposer() {
                         {option.label}
                       </Text>
                       {option.hint ? <Text variant="caption" tone="muted">{option.hint}</Text> : null}
+                      {option.sizeBytes ? <Text variant="caption" tone="muted">{formatBytes(option.sizeBytes)}</Text> : null}
                     </View>
                     {selected ? <Check size={18} color={palette.primary} /> : null}
                   </Pressable>
@@ -274,9 +305,9 @@ export function DownloadComposer() {
             <View className="mt-4">
               <Button label="Download" onPress={() => void confirmDownload()} icon={<Download size={18} color="#FFFFFF" />} />
             </View>
-          </View>
-        </Modal>
-      </Portal>
+          </Pressable>
+        </Pressable>
+      </Modal>
     </Card>
   );
 }

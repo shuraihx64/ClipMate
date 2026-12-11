@@ -34,6 +34,15 @@ export const formatSummarySchema = z
     audioCodec: z.string().nullable(),
     bitrate: z.number().nonnegative().nullable(),
     filesizeBytes: z.number().nonnegative().nullable(),
+    language: z.string().nullable().optional().default(null),
+  })
+  .strict();
+
+export const chapterSchema = z
+  .object({
+    startTime: z.number().nonnegative(),
+    endTime: z.number().nonnegative(),
+    title: z.string(),
   })
   .strict();
 
@@ -46,6 +55,7 @@ export const videoMetadataSchema = z
     thumbnailUrl: z.string().url().nullable(),
     webpageUrl: z.string().url(),
     platform: z.string().min(1),
+    chapters: z.array(chapterSchema).optional().default([]),
   })
   .strict();
 

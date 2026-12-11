@@ -1,12 +1,12 @@
 # AGENTS.md
 
-Instructions for every AI coding agent (and human contributor) working on **Grabber**.
+Instructions for every AI coding agent (and human contributor) working on **ClipMate**.
 Read this file, then `RULES.md`, then the task-relevant document in `docs/`, before changing code.
 `RULES.md` holds the enforceable engineering rules; this file holds orientation, structure and commands.
 
 ---
 
-## 1. What Grabber is
+## 1. What ClipMate is
 
 An Android application that downloads videos from **public Facebook and TikTok URLs** using the
 official [yt-dlp](https://github.com/yt-dlp/yt-dlp) extractors.
@@ -87,10 +87,10 @@ src/
     utils/
   types/
 modules/
-  grabber-downloader/   Kotlin Expo module: Chaquopy runtime, yt-dlp bridge, FFmpeg, MediaStore
+  clipmate-downloader/   Kotlin Expo module: Chaquopy runtime, yt-dlp bridge, FFmpeg, MediaStore
 android/                committed native project
 docs/                   architecture and decisions
-.agents/skills/grabber-project/   project-specific agent skill
+.agents/skills/clipmate-project/   project-specific agent skill
 ```
 
 Rules of placement:
@@ -123,9 +123,9 @@ behaviour from the name.
 | `expo-upgrade` | bumping SDK or a dependency |
 | `react-native-skills` (vercel-labs) | lists, rendering, state, performance |
 | `expo-sqlite` skill | schema, migrations, queries |
-| `grabber-project` (local) | always — project-specific architecture and downloader rules |
+| `clipmate-project` (local) | always — project-specific architecture and downloader rules |
 
-The local skill lives at `.agents/skills/grabber-project/SKILL.md` with references for
+The local skill lives at `.agents/skills/clipmate-project/SKILL.md` with references for
 architecture, downloader and Android integration. Keep it short and pointing at `docs/`.
 
 ---
@@ -133,7 +133,7 @@ architecture, downloader and Android integration. Keep it short and pointing at 
 ## 5. Commands
 
 The application is scaffolded: the Expo project, native `android/` directory, test tooling and the
-`modules/grabber-downloader` engine module exist. The module has not been compiled or proven on a
+`modules/clipmate-downloader` engine module exist. The module has not been compiled or proven on a
 device, so download features remain gated by Phase 2's hardware checklist.
 
 ```bash

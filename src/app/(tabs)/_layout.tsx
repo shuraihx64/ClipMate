@@ -1,14 +1,14 @@
 import { Tabs } from 'expo-router';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { Bookmark, Home, Settings } from 'lucide-react-native';
 import type React from 'react';
 import type { ColorValue } from 'react-native';
 
-import { GrabberTabBar } from '@/components/navigation/grabber-tab-bar';
+import { ClipMateTabBar } from '@/components/navigation/clipmate-tab-bar';
 import { useResolvedTheme } from '@/lib/theme/use-resolved-theme';
 
-type IoniconName = React.ComponentProps<typeof Ionicons>['name'];
+type IconComp = React.ComponentType<{ size?: number; color?: string; strokeWidth?: number; fill?: string }>;
 
-function tabOptions(label: string, icon: IoniconName, activeIcon: IoniconName) {
+function tabOptions(label: string, Icon: IconComp) {
   return {
     title: label,
     tabBarLabel: label,
@@ -19,13 +19,17 @@ function tabOptions(label: string, icon: IoniconName, activeIcon: IoniconName) {
       color: ColorValue;
       focused: boolean;
       size: number;
-    }): React.ReactElement => (
-      <Ionicons
-        name={focused ? activeIcon : icon}
-        size={focused ? 22 : 20}
-        color={typeof color === 'string' ? color : undefined}
-      />
-    ),
+    }): React.ReactElement => {
+      const c = typeof color === 'string' ? color : undefined;
+      return (
+        <Icon
+          size={22}
+          color={c}
+          strokeWidth={focused ? 2.1 : 1.8}
+          fill={focused ? (c ?? 'currentColor') : 'transparent'}
+        />
+      );
+    },
   };
 }
 
@@ -34,7 +38,7 @@ export default function TabsLayout() {
 
   return (
     <Tabs
-      tabBar={(props) => <GrabberTabBar {...props} />}
+      tabBar={(props) => <ClipMateTabBar {...props} />}
       screenOptions={{
         headerShown: false,
         tabBarHideOnKeyboard: true,
@@ -42,9 +46,9 @@ export default function TabsLayout() {
         sceneStyle: { backgroundColor: palette.bg },
       }}
     >
-      <Tabs.Screen name="index" options={tabOptions('Home', 'home-outline', 'home')} />
-      <Tabs.Screen name="saved" options={tabOptions('Saved', 'folder-outline', 'folder')} />
-      <Tabs.Screen name="settings" options={tabOptions('Settings', 'settings-outline', 'settings')} />
+      <Tabs.Screen name="index" options={tabOptions('Home', Home)} />
+      <Tabs.Screen name="saved" options={tabOptions('Saved', Bookmark)} />
+      <Tabs.Screen name="settings" options={tabOptions('Settings', Settings)} />
     </Tabs>
   );
 }

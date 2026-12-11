@@ -1,5 +1,5 @@
 ﻿import { Image } from 'expo-image';
-import { Copy, Film, Play, Share2, Trash2, X } from 'lucide-react-native';
+import { Film, Link, Play, Share2, Trash2, X } from 'lucide-react-native';
 import { memo } from 'react';
 import { View } from 'react-native';
 
@@ -8,7 +8,7 @@ import { Card } from '@/components/ui/card';
 import { Text } from '@/components/ui/text';
 import { platformLabel } from '@/features/downloader/status-copy';
 import { useResolvedTheme } from '@/lib/theme/use-resolved-theme';
-import { formatBytes, formatDuration } from '@/lib/utils/format';
+import { formatBytes, formatDuration, formatResolution } from '@/lib/utils/format';
 import type { DownloadJob } from '@/types/download';
 
 export interface SavedVideoCardProps {
@@ -29,11 +29,11 @@ export const SavedVideoCard = memo(function SavedVideoCard({
   onDelete,
   onRemoveFromHistory,
 }: SavedVideoCardProps): React.ReactElement {
-  const { palette } = useResolvedTheme();
+  const { palette, isDark } = useResolvedTheme();
 
   const meta = [
     platformLabel(job.platform),
-    job.actualResolution,
+    formatResolution(job.actualResolution),
     formatDuration(job.durationSeconds),
     formatBytes(job.fileSize),
   ].filter((part): part is string => Boolean(part));
@@ -69,29 +69,33 @@ export const SavedVideoCard = memo(function SavedVideoCard({
         <Button
           label="Play"
           size="sm"
-          icon={<Play size={16} color={palette.onPrimary} />}
+          icon={<Play size={16} color={isDark ? '#FFFFFF' : palette.onPrimary} />}
           onPress={() => onPlay(job)}
         />
-        <View className="flex-row items-center">
+        <View className="flex-row items-center gap-1 rounded-full bg-surface-alt p-1">
           <IconButton
             accessibilityLabel="Copy source link"
             onPress={() => onCopyUrl(job)}
-            icon={<Copy size={18} color={palette.fg} />}
+            icon={<Link size={18} color={palette.fg} />}
+            className="h-9 w-9 active:bg-surface"
           />
           <IconButton
             accessibilityLabel="Share video"
             onPress={() => onShare(job)}
-            icon={<Share2 size={20} color={palette.fg} />}
+            icon={<Share2 size={18} color={palette.fg} />}
+            className="h-9 w-9 active:bg-surface"
           />
           <IconButton
             accessibilityLabel="Remove from history"
             onPress={() => onRemoveFromHistory(job)}
-            icon={<X size={20} color={palette.fg} />}
+            icon={<X size={18} color={palette.fg} />}
+            className="h-9 w-9 active:bg-surface"
           />
           <IconButton
             accessibilityLabel="Delete video from device"
             onPress={() => onDelete(job)}
-            icon={<Trash2 size={20} color={palette.danger} />}
+            icon={<Trash2 size={18} color={palette.danger} />}
+            className="h-9 w-9 active:bg-surface"
           />
         </View>
       </View>

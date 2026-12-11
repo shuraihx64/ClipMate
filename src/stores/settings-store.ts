@@ -39,7 +39,7 @@ export interface SettingsState {
   applyDownloadLocation: (location: string) => void;
 }
 
-export const DEFAULT_CEILING = 480;
+export const DEFAULT_CEILING = 720;
 export const DEFAULT_CONTAINER: 'mp4' | 'mkv' = 'mp4';
 
 export const CEILING_OPTIONS = [2160, 1440, 1080, 720, 480, 360] as const;
@@ -79,12 +79,12 @@ export const useSettingsStore = create<SettingsState>((set) => ({
   audioFormat: 'mp3',
   container: DEFAULT_CONTAINER,
   wifiOnly: false,
-  downloadSubtitles: false,
+  downloadSubtitles: true,
   includeChapters: true,
   embedMetadata: true,
-  embedThumbnail: false,
+  embedThumbnail: true,
   maxConcurrentDownloads: 1,
-  downloadLocation: 'Movies/Grabber',
+  downloadLocation: 'Movies/ClipMate',
   hydrated: false,
 
   applySettings: (settings) =>
@@ -99,7 +99,7 @@ export const useSettingsStore = create<SettingsState>((set) => ({
       embedMetadata: settings.embedMetadata,
       embedThumbnail: settings.embedThumbnail,
       maxConcurrentDownloads: settings.maxConcurrentDownloads,
-      downloadLocation: settings.downloadLocation || 'Movies/Grabber',
+      downloadLocation: settings.downloadLocation || 'Movies/ClipMate',
       hydrated: true,
     }),
   applyCeiling: (height) => set({ ceiling: height }),

@@ -1,5 +1,5 @@
-﻿import { FolderDown } from 'lucide-react-native';
-import { useCallback } from 'react';
+﻿import { Check, FolderDown, Trash2, X } from 'lucide-react-native';
+import { useCallback, useEffect, useState } from 'react';
 import { FlatList, View } from 'react-native';
 import { Button, Dialog, Portal } from 'react-native-paper';
 
@@ -16,6 +16,10 @@ import type { DownloadJob } from '@/types/download';
 export default function SavedScreen(): React.ReactElement {
   const { palette } = useResolvedTheme();
   const library = useSavedLibrary();
+  const [dialog, setDialog] = useState(library.confirm);
+  useEffect(() => {
+    if (library.confirm) setDialog(library.confirm);
+  }, [library.confirm]);
 
   const totalLabel = formatBytes(library.totals.bytes);
   const renderItem = useCallback(({ item }: { item: DownloadJob }) => (
@@ -51,7 +55,7 @@ export default function SavedScreen(): React.ReactElement {
             {library.totals.videos > 0 ? (
               <Text variant="caption" tone="muted">
                 {library.totals.videos} {library.totals.videos === 1 ? 'video' : 'videos'}
-                {totalLabel ? ` ? ${totalLabel}` : ''}
+                {totalLabel ? ` • ${totalLabel}` : ''}
               </Text>
             ) : null}
           </View>
@@ -72,21 +76,22 @@ export default function SavedScreen(): React.ReactElement {
 
       <Portal>
         <Dialog visible={!!library.confirm} onDismiss={library.closeConfirm}>
-          <Dialog.Title>{library.confirm?.title ?? ''}</Dialog.Title>
+          <Dialog.Title>{dialog?.title ?? ''}</Dialog.Title>
           <Dialog.Content>
-            <Text variant="body" tone="muted">{library.confirm?.message ?? ''}</Text>
+            <Text variant="body" tone="muted">{dialog?.message ?? ''}</Text>
           </Dialog.Content>
           <Dialog.Actions>
-            <Button onPress={library.closeConfirm}>Cancel</Button>
+            <Button icon={({ size, color }) => <X size={size} color={color} />} onPress={library.closeConfirm}>Cancel</Button>
             <Button
-              textColor={library.confirm?.destructive ? palette.danger : palette.primary}
+              icon={({ size, color }) => (dialog?.destructive ? <Trash2 size={size} color={color} /> : <Check size={size} color={color} />)}
+              textColor={dialog?.destructive ? palette.danger : palette.primary}
               onPress={() => {
                 const action = library.confirm?.onConfirm;
                 library.closeConfirm();
                 action?.();
               }}
             >
-              {library.confirm?.confirmLabel ?? 'OK'}
+              {dialog?.confirmLabel ?? 'OK'}
             </Button>
           </Dialog.Actions>
         </Dialog>

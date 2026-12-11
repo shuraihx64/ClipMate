@@ -26,6 +26,7 @@ const extraction = (formats: ExtractedVideo['formats']): ExtractedVideo => ({
     thumbnailUrl: 'https://example.com/thumb.jpg',
     webpageUrl: FACEBOOK_URL,
     platform: 'facebook',
+    chapters: [],
   },
   formats,
 });
@@ -40,6 +41,7 @@ const combined720: ExtractedVideo['formats'][number] = {
   audioCodec: 'mp4a',
   bitrate: 1000,
   filesizeBytes: 4_000_000,
+  language: null,
 };
 
 const videoOnly720: ExtractedVideo['formats'][number] = {

@@ -10,6 +10,7 @@ const format = (overrides: Partial<FormatSummary> & Pick<FormatSummary, 'formatI
   audioCodec: 'none',
   bitrate: 1000,
   filesizeBytes: null,
+  language: null,
   ...overrides,
 });
 
@@ -144,6 +145,31 @@ describe('selectFormat', () => {
     expect(result.kind).toBe('combined');
     if (result.kind !== 'combined') return;
     expect(result.format.formatId).toBe('a');
+  });
+
+  it('prefers English audio when merging separate streams', () => {
+    const result = selectFormat(
+      request([
+        videoOnly('v', 1080),
+        audioOnly('es', { language: 'es', bitrate: 192 }),
+        audioOnly('en', { language: 'en-US', bitrate: 128 }),
+      ]),
+    );
+    expect(result.kind).toBe('merge');
+    if (result.kind !== 'merge') return;
+    expect(result.audio.formatId).toBe('en');
+  });
+
+  it('prefers English audio in audio-only mode', () => {
+    const result = selectFormat(
+      request([
+        audioOnly('es', { language: 'es', bitrate: 256, ext: 'm4a' }),
+        audioOnly('en', { language: 'en', bitrate: 128, ext: 'm4a' }),
+      ], { mediaType: 'audio', preferredAudioFormat: 'm4a' }),
+    );
+    expect(result.kind).toBe('audio');
+    if (result.kind !== 'audio') return;
+    expect(result.format.formatId).toBe('en');
   });
 
   it('handles an empty format list', () => {

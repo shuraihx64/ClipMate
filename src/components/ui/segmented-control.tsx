@@ -1,4 +1,6 @@
-﻿import { Pressable, View } from 'react-native';
+import { useEffect, useMemo, useState } from 'react';
+import { Pressable, View } from 'react-native';
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
 import { Text } from '@/components/ui/text';
 import { useResolvedTheme } from '@/lib/theme/use-resolved-theme';
@@ -28,13 +30,47 @@ export function SegmentedControl<T extends string>({
   accessibilityLabel,
 }: SegmentedControlProps<T>) {
   const { palette } = useResolvedTheme();
+  const [width, setWidth] = useState(0);
+  const selectedIndex = Math.max(0, options.findIndex((option) => option.value === value));
+  const x = useSharedValue(0);
+
+  const segmentWidth = useMemo(() => {
+    const inner = Math.max(0, width - 8); // p-1 on both sides
+    return options.length > 0 ? inner / options.length : 0;
+  }, [width, options.length]);
+
+  useEffect(() => {
+    x.value = withTiming(selectedIndex * segmentWidth, { duration: 180 });
+  }, [selectedIndex, segmentWidth, x]);
+
+  const indicatorStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: x.value }],
+  }));
 
   return (
     <View
       accessibilityRole="radiogroup"
       accessibilityLabel={accessibilityLabel}
       className="flex-row rounded-control bg-surface-alt p-1"
+      onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
     >
+      {segmentWidth > 0 ? (
+        <Animated.View
+          pointerEvents="none"
+          style={[
+            {
+              position: 'absolute',
+              left: 4,
+              top: 4,
+              bottom: 4,
+              width: segmentWidth,
+              borderRadius: 7,
+              backgroundColor: `${palette.primary}1A`,
+            },
+            indicatorStyle,
+          ]}
+        />
+      ) : null}
       {options.map((option) => {
         const selected = option.value === value;
         return (
@@ -44,7 +80,6 @@ export function SegmentedControl<T extends string>({
             accessibilityState={{ selected }}
             accessibilityLabel={option.label}
             onPress={() => onChange(option.value)}
-            style={selected ? { backgroundColor: `${palette.primary}1A` } : undefined}
             className="min-h-[40px] flex-1 flex-row items-center justify-center gap-1.5 rounded-[7px] px-2"
           >
             {option.icon ? option.icon(selected) : null}

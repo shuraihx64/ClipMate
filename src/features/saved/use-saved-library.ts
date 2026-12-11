@@ -59,7 +59,7 @@ export function useSavedLibrary(): SavedLibrary {
   const confirmDelete = useCallback((job: DownloadJob): void => {
     setConfirm({
       title: 'Delete video?',
-      message: 'The file is removed from your gallery and from Grabber. This cannot be undone.',
+      message: 'The file is removed from your gallery and from ClipMate. This cannot be undone.',
       confirmLabel: 'Delete',
       destructive: true,
       onConfirm: () => {

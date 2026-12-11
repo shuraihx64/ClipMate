@@ -1,4 +1,4 @@
-﻿import Constants from 'expo-constants';
+import Constants from 'expo-constants';
 
 export interface AppUpdateInfo {
   currentVersion: string;
@@ -33,9 +33,18 @@ function compareVersions(a: string, b: string): number {
 
 export async function checkAppUpdate(): Promise<AppUpdateInfo> {
   const currentVersion = normalizeVersion(Constants.expoConfig?.version ?? '0.0.0');
-  const res = await fetch('https://api.github.com/repos/shuraihx64/grabber/releases/latest', {
+  const url = 'https://api.github.com/repos/shuraihx64/clipmate/releases/latest';
+  const res = await fetch(url, {
     headers: { Accept: 'application/vnd.github+json' },
   });
+  if (res.status === 404) {
+    return {
+      currentVersion,
+      latestVersion: currentVersion,
+      updateAvailable: false,
+      url: 'https://github.com/shuraihx64/clipmate/releases',
+    };
+  }
   if (!res.ok) throw new Error(`Update check failed (${res.status})`);
   const data = (await res.json()) as { tag_name?: string; html_url?: string; name?: string };
   const latestVersion = normalizeVersion(data.tag_name ?? data.name ?? currentVersion);
@@ -43,7 +52,7 @@ export async function checkAppUpdate(): Promise<AppUpdateInfo> {
     currentVersion,
     latestVersion,
     updateAvailable: compareVersions(latestVersion, currentVersion) > 0,
-    url: data.html_url ?? 'https://github.com/shuraihx64/grabber/releases/latest',
+    url: data.html_url ?? 'https://github.com/shuraihx64/clipmate/releases/latest',
   };
 }
 

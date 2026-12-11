@@ -25,10 +25,13 @@ export interface StartRequest {
   audioFormatId: string | null;
   container: 'mp4' | 'mkv' | 'm4a';
   audioFormat?: 'm4a' | 'mp3' | 'opus';
-  /** Relative MediaStore folder, e.g. Movies/Grabber. */
+  /** Relative MediaStore folder, e.g. Movies/ClipMate. */
   downloadLocation?: string;
   /** Used for the temporary file name only; sanitised natively. */
   title: string;
+  uploader?: string | null;
+  thumbnailUrl?: string | null;
+  webpageUrl?: string | null;
   /** Enforced by the Kotlin executor. */
   maxConcurrent: number;
   wifiOnly?: boolean;
@@ -36,6 +39,7 @@ export interface StartRequest {
   includeChapters?: boolean;
   embedMetadata?: boolean;
   embedThumbnail?: boolean;
+  chapters?: Array<{ startTime: number; endTime: number; title: string }>;
 }
 
 export type PortEvent =

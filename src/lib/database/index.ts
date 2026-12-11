@@ -11,7 +11,7 @@ import { LATEST_SCHEMA_VERSION, MIGRATIONS } from '@/lib/database/migrations';
  * into a blocking state rather than running on a half-schema.
  */
 
-const DATABASE_NAME = 'grabber.db';
+const DATABASE_NAME = 'clipmate.db';
 
 export class DatabaseMigrationError extends Error {
   constructor(

@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="assets/images/icon.png" alt="Grabber app icon" width="120" />
+  <img src="assets/images/app-icon.png" alt="ClipMate app icon" width="120" />
 </p>
 
-<h1 align="center">Grabber</h1>
+<h1 align="center">ClipMate</h1>
 
 <p align="center">
   <strong>Save public videos, locally and honestly.</strong><br/>
@@ -29,7 +29,7 @@
 </p>
 
 > [!IMPORTANT]
-> **Grabber is for public content you are allowed to download.**  
+> **ClipMate is for public content you are allowed to download.**  
 > It does **not** bypass DRM, login walls, private content, or watermarks.
 
 ---
@@ -40,7 +40,7 @@
 - **🎬 Real native engine** — Kotlin + Chaquopy (embedded Python) + `yt-dlp` + FFmpeg. No fake progress, no simulated downloads.
 - **🔁 Pause/Resume support** — Pause active downloads, resume later, and recover interrupted downloads from partial temp files when possible.
 - **📱 Local-first** — No account, no backend, no telemetry. Settings and history stay on-device (SQLite).
-- **📂 Real files** — Completed media is published to device storage via MediaStore (default: `Movies/Grabber`).
+- **📂 Real files** — Completed media is published to device storage via MediaStore (default: `Movies/ClipMate`).
 - **🎨 Polished UI** — Light/Dark/AMOLED themes, Inter font, animated tab transitions, themed dialogs/modals, and clear job states.
 
 ---
@@ -144,7 +144,7 @@ src/
   types/               shared cross-layer types
 
 modules/
-  grabber-downloader/  Native Expo module (Kotlin + Python/yt-dlp bridge)
+  clipmate-downloader/  Native Expo module (Kotlin + Python/yt-dlp bridge)
 
 android/               Native Android project
 docs/                  Product, architecture, decisions, testing, release docs
@@ -166,7 +166,7 @@ docs/                  Product, architecture, decisions, testing, release docs
 | **Android Device** | Physical ARM64 phone | USB debugging enabled (required for real download proof) |
 
 > [!NOTE]
-> **Expo Go is not supported.** Grabber includes a custom native module, so use a development build or release build.
+> **Expo Go is not supported.** ClipMate includes a custom native module, so use a development build or release build.
 
 ### 1) Install dependencies
 
@@ -258,7 +258,7 @@ npx expo-doctor
 
 - Download only content you own or have permission to download.
 - Respect creators' rights and platform terms of service.
-- Grabber does **not** provide DRM circumvention or private-content bypass features.
+- ClipMate does **not** provide DRM circumvention or private-content bypass features.
 
 ---
 

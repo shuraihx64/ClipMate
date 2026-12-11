@@ -6,7 +6,12 @@ import {
   AudioLines,
   Bookmark,
   Captions,
+  AlertCircle,
+  Check,
+  CheckCircle2,
   ChevronRight,
+  Download,
+  ExternalLink,
   Cpu,
   Eraser,
   FileAudio,
@@ -20,6 +25,7 @@ import {
   Moon,
   MoonStar,
   Palette,
+  RefreshCw,
   Scale,
   ScrollText,
   ShieldCheck,
@@ -29,11 +35,13 @@ import {
   Trash2,
   Type,
   Wifi,
+  X,
 } from 'lucide-react-native';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { Button as PaperButton, Dialog, Portal } from 'react-native-paper';
 import { Switch } from '@/components/ui/switch';
+import { ProgressBar } from '@/components/ui/progress-bar';
 
 import { PickerRow, type PickerOption } from '@/components/settings/picker-row';
 import { SettingRow } from '@/components/settings/setting-row';
@@ -97,7 +105,17 @@ const CONCURRENCY_PICKER_OPTIONS: readonly PickerOption<1 | 2 | 3>[] = [
   { value: 3, label: '3', hint: 'Three at once' },
 ];
 
-type ConfirmState = { title: string; message: string; confirmLabel: string; onConfirm: () => void; destructive?: boolean } | null;
+type ConfirmState = { title: string; message: string; confirmLabel: string; onConfirm: () => void; destructive?: boolean; hideCancel?: boolean } | null;
+
+type UpdateModalState = {
+  kind: 'app' | 'ytdlp';
+  phase: 'checking' | 'available' | 'up-to-date' | 'error';
+  progress: number;
+  title: string;
+  message: string;
+  versionLabel?: string;
+  url?: string;
+} | null;
 
 export function SettingsContent(): React.ReactElement {
   const router = useRouter();
@@ -120,8 +138,11 @@ export function SettingsContent(): React.ReactElement {
   const totals = useLibraryTotals();
   const engine = useEngineStatus();
   const [confirm, setConfirm] = useState<ConfirmState>(null);
+  const [confirmDialog, setConfirmDialog] = useState<ConfirmState>(null);
+  useEffect(() => { if (confirm) setConfirmDialog(confirm); }, [confirm]);
   const [checkingAppUpdate, setCheckingAppUpdate] = useState(false);
   const [checkingYtdlpUpdate, setCheckingYtdlpUpdate] = useState(false);
+  const [updateModal, setUpdateModal] = useState<UpdateModalState>(null);
 
   const version = Constants.expoConfig?.version ?? '0.1.0';
   const engineLabel =
@@ -187,7 +208,6 @@ export function SettingsContent(): React.ReactElement {
               icon={<MonitorPlay size={18} color={palette.fgMuted} />}
               title="Preferred video quality"
               description="Used as default when downloading video"
-              sheetSubtitle="If nothing fits, the download fails instead of going higher."
               options={QUALITY_OPTIONS}
               value={ceiling}
               onChange={(height) => void actions.setCeiling(height)}
@@ -197,7 +217,7 @@ export function SettingsContent(): React.ReactElement {
               icon={<FileVideo size={18} color={palette.fgMuted} />}
               title="Video format"
               description="Preferred video file format"
-              sheetSubtitle="Grabber falls back to MKV when MP4 cannot hold the streams unchanged."
+              sheetSubtitle="ClipMate falls back to MKV when MP4 cannot hold the streams unchanged."
               options={CONTAINER_PICKER_OPTIONS}
               value={container}
               onChange={(next) => void actions.setContainer(next)}
@@ -207,7 +227,6 @@ export function SettingsContent(): React.ReactElement {
               icon={<AudioLines size={18} color={palette.fgMuted} />}
               title="Preferred audio quality"
               description="Used as default when downloading audio"
-              sheetSubtitle="The closest available audio quality will be selected."
               options={AUDIO_QUALITY_OPTIONS}
               value={audioQuality}
               onChange={(value) => void actions.setAudioQuality(value as any)}
@@ -317,6 +336,7 @@ export function SettingsContent(): React.ReactElement {
                         title: 'Save location unavailable',
                         message: 'Folder picker is not available in this build.',
                         confirmLabel: 'OK',
+                        hideCancel: true,
                         onConfirm: () => undefined,
                       });
                       return;
@@ -327,12 +347,13 @@ export function SettingsContent(): React.ReactElement {
                     const decoded = decodeURIComponent(uri);
                     const match = decoded.match(/tree\/(.+)$/);
                     const picked = match?.[1] ? match[1].replace(/^primary:/, '').replace(/:/g, '/') : uri;
-                    await actions.setDownloadLocation(picked || 'Movies/Grabber');
+                    await actions.setDownloadLocation(picked || 'Movies/ClipMate');
                   } catch {
                     setConfirm({
                       title: 'Could not change save location',
                       message: 'Please try again.',
                       confirmLabel: 'OK',
+                      hideCancel: true,
                       onConfirm: () => undefined,
                     });
                   }
@@ -370,7 +391,7 @@ export function SettingsContent(): React.ReactElement {
               onPress={() =>
                 setConfirm({
                   title: 'Clear saved history?',
-                  message: 'History entries are removed from Grabber. Your video files stay in your gallery.',
+                  message: 'History entries are removed from ClipMate. Your video files stay in your gallery.',
                   confirmLabel: 'Clear',
                   destructive: true,
                   onConfirm: () => void actions.clearSavedHistory(),
@@ -385,56 +406,74 @@ export function SettingsContent(): React.ReactElement {
             <SettingRow
               icon={<Info size={18} color={palette.fgMuted} />}
               title="Version"
-              description={checkingAppUpdate ? 'Checking for updates...' : 'Tap to check for app updates'}
+              description="Current app version"
+              accessory={<Text variant="caption" tone="muted">{version}</Text>}
+            />
+            <SettingRow
+              divider
+              icon={<RefreshCw size={18} color={palette.fgMuted} />}
+              title="Check for app update"
+              description={checkingAppUpdate ? 'Checking for updates...' : 'See if a newer app version is available'}
               onPress={() => {
                 if (checkingAppUpdate) return;
                 setCheckingAppUpdate(true);
+                setUpdateModal({ kind: 'app', phase: 'checking', progress: 0.15, title: 'Checking for app update', message: 'Contacting GitHub releases...', versionLabel: version });
                 void (async () => {
                   try {
+                    setUpdateModal((m) => m?.kind === 'app' ? { ...m, progress: 0.6, message: 'Comparing versions...' } : m);
                     const info = await checkAppUpdate();
                     if (!info.updateAvailable) {
-                      setConfirm({ title: 'App is up to date', message: `You're on the latest version (${info.currentVersion}).`, confirmLabel: 'OK', onConfirm: () => undefined });
+                      setUpdateModal({ kind: 'app', phase: 'up-to-date', progress: 1, title: 'App is up to date', message: "You're on the latest available version.", versionLabel: `Current: ${info.currentVersion}`, url: info.url });
                       return;
                     }
-                    setConfirm({ title: 'App update available', message: `Current: ${info.currentVersion}\nLatest: ${info.latestVersion}`, confirmLabel: 'Open', onConfirm: () => { void Linking.openURL(info.url); } });
+                    setUpdateModal({ kind: 'app', phase: 'available', progress: 1, title: 'App update available', message: 'A newer version is available. Open the release page to download the update.', versionLabel: `Current: ${info.currentVersion}  ?  Latest: ${info.latestVersion}`, url: info.url });
                   } catch {
-                    setConfirm({ title: 'Could not check for updates', message: 'Check your connection and try again.', confirmLabel: 'OK', onConfirm: () => undefined });
+                    setUpdateModal({ kind: 'app', phase: 'error', progress: 1, title: 'Could not check for updates', message: 'Check your connection and try again.' });
                   } finally {
                     setCheckingAppUpdate(false);
                   }
                 })();
               }}
-              accessory={<Text variant="caption" tone="muted">{version}</Text>}
+              accessory={<ChevronRight size={18} color={palette.fgMuted} />}
             />
             <SettingRow
               divider
               icon={<Cpu size={18} color={palette.fgMuted} />}
               title="Download engine"
-              description={checkingYtdlpUpdate ? 'Checking for yt-dlp updates...' : 'yt-dlp and FFmpeg, bundled (tap to check yt-dlp)'}
+              description="yt-dlp and FFmpeg, bundled"
+              accessory={<Text variant="caption" tone="muted">{engineLabel}</Text>}
+            />
+            <SettingRow
+              divider
+              icon={<RefreshCw size={18} color={palette.fgMuted} />}
+              title="Check for yt-dlp update"
+              description={checkingYtdlpUpdate ? 'Checking for yt-dlp updates...' : 'See if a newer yt-dlp version is available'}
               onPress={() => {
                 if (checkingYtdlpUpdate) return;
                 const current = engine.info?.ytdlpVersion;
                 if (!current) {
-                  setConfirm({ title: 'Engine not available', message: 'The download engine is not ready in this build.', confirmLabel: 'OK', onConfirm: () => undefined });
+                  setUpdateModal({ kind: 'ytdlp', phase: 'error', progress: 1, title: 'Engine not available', message: 'The download engine is not ready in this build.' });
                   return;
                 }
                 setCheckingYtdlpUpdate(true);
+                setUpdateModal({ kind: 'ytdlp', phase: 'checking', progress: 0.15, title: 'Checking for yt-dlp update', message: 'Contacting PyPI...', versionLabel: `Installed: ${current}` });
                 void (async () => {
                   try {
+                    setUpdateModal((m) => m?.kind === 'ytdlp' ? { ...m, progress: 0.6, message: 'Comparing versions...' } : m);
                     const info = await checkYtdlpUpdate(current);
                     if (!info.updateAvailable) {
-                      setConfirm({ title: 'yt-dlp is up to date', message: `Installed version: ${info.currentVersion}`, confirmLabel: 'OK', onConfirm: () => undefined });
+                      setUpdateModal({ kind: 'ytdlp', phase: 'up-to-date', progress: 1, title: 'yt-dlp is up to date', message: 'The bundled yt-dlp version is current.', versionLabel: `Installed: ${info.currentVersion}`, url: info.url });
                       return;
                     }
-                    setConfirm({ title: 'yt-dlp update available', message: `Installed: ${info.currentVersion}\nLatest: ${info.latestVersion}\n\nIn-app yt-dlp updates are not installed automatically in this build. Open the release page to update the bundled engine in a new app build.`, confirmLabel: 'Open', onConfirm: () => { void Linking.openURL(info.url); } });
+                    setUpdateModal({ kind: 'ytdlp', phase: 'available', progress: 1, title: 'yt-dlp update available', message: 'A newer yt-dlp version is available. In-app yt-dlp updates are not installed automatically in this build; open the release page for details.', versionLabel: `Installed: ${info.currentVersion}  ?  Latest: ${info.latestVersion}`, url: info.url });
                   } catch {
-                    setConfirm({ title: 'Could not check yt-dlp updates', message: 'Check your connection and try again.', confirmLabel: 'OK', onConfirm: () => undefined });
+                    setUpdateModal({ kind: 'ytdlp', phase: 'error', progress: 1, title: 'Could not check yt-dlp updates', message: 'Check your connection and try again.' });
                   } finally {
                     setCheckingYtdlpUpdate(false);
                   }
                 })();
               }}
-              accessory={<Text variant="caption" tone="muted">{engineLabel}</Text>}
+              accessory={<ChevronRight size={18} color={palette.fgMuted} />}
             />
             <SettingRow
               divider
@@ -449,22 +488,92 @@ export function SettingsContent(): React.ReactElement {
       </View>
 
       <Portal>
-        <Dialog visible={!!confirm} onDismiss={() => setConfirm(null)}>
-          <Dialog.Title>{confirm?.title ?? ''}</Dialog.Title>
+        <Dialog visible={!!updateModal} onDismiss={() => { if (updateModal?.phase !== 'checking') setUpdateModal(null); }}>
+          <Dialog.Title>{updateModal?.title ?? ''}</Dialog.Title>
           <Dialog.Content>
-            <Text variant="body" tone="muted">{confirm?.message ?? ''}</Text>
+            <View className="gap-3">
+              <View className="flex-row items-center gap-3">
+                <View className="h-10 w-10 items-center justify-center rounded-control bg-bg">
+                  {updateModal?.phase === 'checking' ? <RefreshCw size={20} color={palette.primary} /> : null}
+                  {updateModal?.phase === 'available' ? <Download size={20} color={palette.primary} /> : null}
+                  {updateModal?.phase === 'up-to-date' ? <CheckCircle2 size={20} color={palette.primary} /> : null}
+                  {updateModal?.phase === 'error' ? <AlertCircle size={20} color={palette.danger} /> : null}
+                </View>
+                <View className="flex-1">
+                  <Text variant="body" tone="muted">{updateModal?.message ?? ''}</Text>
+                </View>
+              </View>
+
+              {updateModal?.versionLabel ? (
+                <Text variant="caption" tone="muted">{updateModal.versionLabel}</Text>
+              ) : null}
+
+              <View className="gap-1.5">
+                <ProgressBar value={updateModal?.progress ?? 0} accessibilityLabel={updateModal?.title} />
+                <Text variant="caption" tone="muted">
+                  {updateModal?.phase === 'checking'
+                    ? `Checking... ${Math.round((updateModal.progress ?? 0) * 100)}%`
+                    : updateModal?.phase === 'available'
+                      ? 'Update found'
+                      : updateModal?.phase === 'up-to-date'
+                        ? 'No update needed'
+                        : updateModal?.phase === 'error'
+                          ? 'Check failed'
+                          : ''}
+                </Text>
+              </View>
+            </View>
           </Dialog.Content>
           <Dialog.Actions>
-            <PaperButton onPress={() => setConfirm(null)}>Cancel</PaperButton>
+            {updateModal?.phase === 'checking' ? null : (
+              <>
+                <PaperButton icon={({ size, color }) => <X size={size} color={color} />} onPress={() => setUpdateModal(null)}>Close</PaperButton>
+                {updateModal?.url && (updateModal?.phase === 'available' || updateModal?.phase === 'up-to-date') ? (
+                  <PaperButton
+                    icon={({ size, color }) => <ExternalLink size={size} color={color} />}
+                    textColor={palette.primary}
+                    onPress={() => {
+                      const url = updateModal?.url;
+                      setUpdateModal(null);
+                      if (url) void Linking.openURL(url);
+                    }}
+                  >
+                    {updateModal?.phase === 'available' ? 'Open release' : 'Open releases'}
+                  </PaperButton>
+                ) : null}
+              </>
+            )}
+          </Dialog.Actions>
+        </Dialog>
+      </Portal>
+
+      <Portal>
+        <Dialog visible={!!confirm} onDismiss={() => setConfirm(null)}>
+          <Dialog.Title>{confirmDialog?.title ?? ''}</Dialog.Title>
+          <Dialog.Content>
+            <Text variant="body" tone="muted">{confirmDialog?.message ?? ''}</Text>
+          </Dialog.Content>
+          <Dialog.Actions>
+            {!confirmDialog?.hideCancel ? (
+              <PaperButton icon={({ size, color }) => <X size={size} color={color} />} onPress={() => setConfirm(null)}>
+                Cancel
+              </PaperButton>
+            ) : null}
             <PaperButton
-              textColor={confirm?.destructive ? palette.danger : palette.primary}
+              icon={({ size, color }) => {
+                const label = confirmDialog?.confirmLabel ?? 'OK';
+                if (label === 'Open') return <ExternalLink size={size} color={color} />;
+                if (label === 'Clear' || label === 'Delete') return <Trash2 size={size} color={color} />;
+                return <Check size={size} color={color} />;
+              }}
+              textColor={confirmDialog?.destructive ? palette.danger : palette.primary}
               onPress={() => {
                 const action = confirm?.onConfirm;
                 setConfirm(null);
                 action?.();
               }}
             >
-              {confirm?.confirmLabel ?? 'OK'}
+              {confirmDialog?.confirmLabel ?? 'OK'}
             </PaperButton>
           </Dialog.Actions>
         </Dialog>

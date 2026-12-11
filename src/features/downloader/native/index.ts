@@ -44,7 +44,7 @@ interface NativeDownloaderModule {
   addListener(eventName: 'onSharedUrl', listener: (event: unknown) => void): { remove(): void };
 }
 
-const nativeModule = requireOptionalNativeModule<NativeDownloaderModule>('GrabberDownloader');
+const nativeModule = requireOptionalNativeModule<NativeDownloaderModule>('ClipMateDownloader');
 
 export function isEngineAvailable(): boolean {
   return nativeModule !== null;

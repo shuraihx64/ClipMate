@@ -83,10 +83,10 @@ client for the downloader (yt-dlp owns networking), any analytics or crash-repor
 | Python runtime | **Chaquopy 17.2**, Python 3.14 | pip-installable wheels only; no arbitrary native wheels |
 | Extractor | **yt-dlp 2026.12.6**, pinned in the module's `pip` block | version shown in Settings |
 | Media merge | **ffmpeg-kit-min 9.0.2** (LGPL fork) | `-c copy` remux only; `MediaMetadataRetriever` for inspection |
-| Publication | **MediaStore** (`Movies/Grabber/`) | no `MANAGE_EXTERNAL_STORAGE` |
+| Publication | **MediaStore** (`Movies/ClipMate/`) | no `MANAGE_EXTERNAL_STORAGE` |
 | Background | JobScheduler user-initiated transfer (14+) / foreground service + WorkManager (≤13) | not implemented yet; device tests in Phase 7 |
 
-Python packaging detail: the local module `modules/grabber-downloader` owns a pinned Chaquopy `pip`
+Python packaging detail: the local module `modules/clipmate-downloader` owns a pinned Chaquopy `pip`
 block (`yt-dlp==2026.12.6`); the interpreter and packages are assembled at build time and bundled in
 the APK, so importing yt-dlp at launch needs no network.
 

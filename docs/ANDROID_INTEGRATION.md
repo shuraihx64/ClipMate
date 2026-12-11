@@ -10,7 +10,7 @@ implementation to verify, not evidence.
 
 | Concern | Where | Reason |
 |---|---|---|
-| Python runtime | Chaquopy in `modules/grabber-downloader` | yt-dlp is Python; no supported standalone aarch64 binary |
+| Python runtime | Chaquopy in `modules/clipmate-downloader` | yt-dlp is Python; no supported standalone aarch64 binary |
 | Extraction / download | yt-dlp inside the embedded interpreter | official extractors, format metadata, progress hooks |
 | Audio+video merge | FFmpegKit fork (LGPL) in the same module | remux without re-encoding |
 | Publication to shared storage | MediaStore (Kotlin) | scoped storage, no broad permission |
@@ -46,7 +46,7 @@ applied to one module per app, and keeping it in the module means the app shell 
 knowledge (ADR-015).
 
 ```gradle
-// modules/grabber-downloader/android/build.gradle
+// modules/clipmate-downloader/android/build.gradle
 buildscript {
     dependencies { classpath 'com.chaquo.python:gradle:17.2.0' }
 }
@@ -83,7 +83,7 @@ Notes:
 One Kotlin object per module owns the interpreter and the worker pool. Python stays a thin module:
 
 ```text
-modules/grabber-downloader/android/src/main/python/grabber/
+modules/clipmate-downloader/android/src/main/python/clipmate/
     __init__.py
     bridge.py        entry points called by Kotlin: version(), extract(), download()
     extractor.py     yt-dlp info extraction, format normalisation
@@ -132,14 +132,14 @@ dependencies {
 
 ```text
 temp:       cache/downloads/<jobId>/…          (yt-dlp output, deleted after publish)
-published:  MediaStore.Video, RELATIVE_PATH = Movies/Grabber/
+published:  MediaStore.Video, RELATIVE_PATH = Movies/ClipMate/
 ```
 
 Publication, as implemented:
 
 1. Download (and merge, if split) into app-private cache.
 2. `resolver.insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI)` with sanitised `DISPLAY_NAME`,
-   `MIME_TYPE` (`video/mp4` or `video/x-matroska`), `RELATIVE_PATH=Movies/Grabber`, `IS_PENDING=1`.
+   `MIME_TYPE` (`video/mp4` or `video/x-matroska`), `RELATIVE_PATH=Movies/ClipMate`, `IS_PENDING=1`.
 3. Stream-copy bytes into the returned URI, then clear `IS_PENDING`.
 4. Read back size from the `AssetFileDescriptor` and width/height/MIME from
    `MediaMetadataRetriever`.
@@ -216,7 +216,7 @@ evidence for the ARM64 target at all.
 | 8 | Real video downloaded end to end | ☐ | |
 | 9 | Progress events reach JS with bytes, speed, ETA | ☐ | |
 | 10 | Split streams merged by FFmpeg and playable | ☐ | |
-| 11 | Output published to `Movies/Grabber/` and plays in system player | ☐ | |
+| 11 | Output published to `Movies/ClipMate/` and plays in system player | ☐ | |
 | 12 | Cancel stops work and leaves no partial file | ☐ | |
 | 13 | Release (minified) build works on device | ☐ | |
 | 14 | Cold start time and APK size recorded | ☐ | |

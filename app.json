@@ -1,19 +1,19 @@
 {
   "expo": {
-    "name": "Grabber",
-    "slug": "grabber",
-    "version": "0.1.0",
+    "name": "ClipMate",
+    "slug": "clipmate",
+    "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/images/icon.png",
-    "scheme": "grabber",
+    "icon": "./assets/images/app-icon.png",
+    "scheme": "clipmate",
     "userInterfaceStyle": "automatic",
     "android": {
-      "package": "com.grabber.app",
+      "package": "com.clipmate.app",
       "versionCode": 1,
       "adaptiveIcon": {
         "backgroundColor": "#121212",
-        "foregroundImage": "./assets/images/android-icon-foreground.png",
-        "monochromeImage": "./assets/images/android-icon-monochrome.png"
+        "foregroundImage": "./assets/images/app-icon.png",
+        "monochromeImage": "./assets/images/app-icon.png"
       },
       "predictiveBackGestureEnabled": true
     },
@@ -23,13 +23,14 @@
         "expo-splash-screen",
         {
           "backgroundColor": "#121212",
-          "image": "./assets/images/splash-icon.png",
-          "imageWidth": 96
+          "image": "./assets/images/app-icon.png",
+          "imageWidth": 200
         }
       ],
       [
         "expo-notifications",
         {
+          "icon": "./assets/images/notification-logo.png",
           "color": "#F97316"
         }
       ],

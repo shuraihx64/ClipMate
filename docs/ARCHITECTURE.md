@@ -8,7 +8,7 @@ rather than described as working.
 
 ## 1. Shape of the system
 
-Grabber is a local-first Android app in four layers. Dependencies point inward only.
+ClipMate is a local-first Android app in four layers. Dependencies point inward only.
 
 ```text
 ┌──────────────────────────────────────────────────────────────────────┐
@@ -21,7 +21,7 @@ Grabber is a local-first Android app in four layers. Dependencies point inward o
 │ Data              src/lib/database/**  src/lib/validation/**         │
 │                   repositories, migrations, schemas                  │
 ├──────────────────────────────────────────────────────────────────────┤
-│ Native            modules/grabber-downloader (Kotlin + Chaquopy)     │
+│ Native            modules/clipmate-downloader (Kotlin + Chaquopy)     │
 │                   yt-dlp, FFmpeg, MediaStore, background worker      │
 └──────────────────────────────────────────────────────────────────────┘
 ```

@@ -59,6 +59,12 @@ export type QualityCeiling = 'best' | '2160' | '1440' | '1080' | '720' | '480' |
 export type ContainerFormat = 'mp4' | 'mkv' | 'auto';
 export type MediaType = 'video' | 'audio';
 
+export interface Chapter {
+  startTime: number;
+  endTime: number;
+  title: string;
+}
+
 export interface VideoMetadata {
   /** Extractor id when known; informational only. */
   id: string | null;
@@ -68,6 +74,7 @@ export interface VideoMetadata {
   thumbnailUrl: string | null;
   webpageUrl: string;
   platform: Platform;
+  chapters: Chapter[];
 }
 
 export interface FormatSummary {
@@ -82,6 +89,7 @@ export interface FormatSummary {
   /** Total bitrate in kbit/s. */
   bitrate: number | null;
   filesizeBytes: number | null;
+  language: string | null;
 }
 
 export interface ExtractedVideo {

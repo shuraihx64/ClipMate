@@ -1,4 +1,4 @@
-﻿import '@/global.css';
+import '@/global.css';
 
 import {
   Inter_400Regular,
@@ -78,7 +78,7 @@ export default function RootLayout() {
           {bootstrap.status === 'failed' ? (
             <View className="flex-1 items-center justify-center gap-3 bg-bg px-8">
               <Text variant="section" className="text-center">
-                Grabber could not start
+                ClipMate could not start
               </Text>
               <Text variant="body" tone="muted" className="text-center">
                 {bootstrap.message}

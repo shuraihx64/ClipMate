@@ -49,6 +49,17 @@ function isCombined(format: FormatSummary): boolean {
   return hasVideo(format) && hasAudio(format);
 }
 
+function isEnglishAudio(format: FormatSummary): boolean {
+  const lang = (format.language ?? '').toLowerCase();
+  if (!lang) return false;
+  return lang === 'en' || lang.startsWith('en-') || lang.startsWith('en_') || lang === 'eng' || lang === 'english';
+}
+
+function preferEnglishAudio(formats: FormatSummary[]): FormatSummary[] {
+  const english = formats.filter((f) => isEnglishAudio(f));
+  return english.length > 0 ? english : formats;
+}
+
 function rank(a: FormatSummary, b: FormatSummary, preferred: Container): number {
   const height = (b.height ?? 0) - (a.height ?? 0);
   if (height !== 0) return height;
@@ -80,13 +91,13 @@ function audioExtMatches(format: FormatSummary, preferred: 'm4a' | 'mp3' | 'opus
 }
 
 function selectAudioFormat(formats: FormatSummary[], preferredAudioFormat: 'm4a' | 'mp3' | 'opus' = 'mp3'): SelectionResult {
-  const audioFormats = formats
-    .filter((format) => hasAudio(format) && !hasVideo(format))
-    .sort((a, b) => {
-      const bitrate = (b.bitrate ?? 0) - (a.bitrate ?? 0);
-      if (bitrate !== 0) return bitrate;
-      return a.formatId.localeCompare(b.formatId);
-    });
+  const audioFormats = preferEnglishAudio(
+    formats.filter((format) => hasAudio(format) && !hasVideo(format)),
+  ).sort((a, b) => {
+    const bitrate = (b.bitrate ?? 0) - (a.bitrate ?? 0);
+    if (bitrate !== 0) return bitrate;
+    return a.formatId.localeCompare(b.formatId);
+  });
 
   const preferred = audioFormats.find((f) => audioExtMatches(f, preferredAudioFormat));
   const audio = preferred ?? audioFormats[0];
@@ -118,7 +129,7 @@ export function selectFormat(request: SelectionRequest): SelectionResult {
 
   // Everything at the best resolution is equal on height; prefer combined now.
   const tier = candidates.filter((format) => format.height === best.height);
-  const combined = tier.find((format) => isCombined(format));
+  const combined = preferEnglishAudio(tier.filter((format) => isCombined(format)))[0] ?? tier.find((format) => isCombined(format));
   if (combined) {
     return {
       kind: 'combined',
@@ -132,18 +143,29 @@ export function selectFormat(request: SelectionRequest): SelectionResult {
     return { kind: 'error', code: 'NO_FORMAT_BELOW_CEILING' };
   }
 
-  const audio = formats
-    .filter((format) => hasAudio(format) && !hasVideo(format))
-    .sort((a, b) => {
-      const bitrate = (b.bitrate ?? 0) - (a.bitrate ?? 0);
-      if (bitrate !== 0) return bitrate;
-      return a.formatId.localeCompare(b.formatId);
-    })[0];
+  const audioFormats = preferEnglishAudio(
+    formats.filter((format) => hasAudio(format) && !hasVideo(format)),
+  ).sort((a, b) => {
+    const bitrate = (b.bitrate ?? 0) - (a.bitrate ?? 0);
+    if (bitrate !== 0) return bitrate;
+    return a.formatId.localeCompare(b.formatId);
+  });
+  const audio = audioFormats[0];
 
   if (!audio) {
+    // No separate audio stream to merge; try any lower combined format.
+    const lowerCombined = preferEnglishAudio(candidates.filter((format) => isCombined(format)))[0] ?? candidates.find((format) => isCombined(format));
+    if (lowerCombined) {
+      return { kind: 'combined', format: lowerCombined, container: lowerCombined.ext === 'mkv' ? 'mkv' : 'mp4' };
+    }
     return { kind: 'error', code: 'NO_AUDIO_STREAM' };
   }
   if (!ffmpegAvailable) {
+    // Merge unavailable (e.g. no FFmpeg on ABI). Fall back to best combined format under ceiling.
+    const lowerCombined = preferEnglishAudio(candidates.filter((format) => isCombined(format)))[0] ?? candidates.find((format) => isCombined(format));
+    if (lowerCombined) {
+      return { kind: 'combined', format: lowerCombined, container: lowerCombined.ext === 'mkv' ? 'mkv' : 'mp4' };
+    }
     return { kind: 'error', code: 'MERGE_UNAVAILABLE' };
   }
 
