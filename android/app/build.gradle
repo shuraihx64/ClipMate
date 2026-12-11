@@ -1,4 +1,4 @@
-apply plugin: "com.android.application"
+﻿apply plugin: "com.android.application"
 apply plugin: "org.jetbrains.kotlin.android"
 apply plugin: "com.facebook.react"
 
@@ -113,7 +113,7 @@ android {
     if (System.properties['os.name'].toString().toLowerCase().contains('windows')) {
         externalNativeBuild {
             cmake {
-                buildStagingDirectory = file("D:/cx/${project.name}")
+                buildStagingDirectory = file("D:/x")
             }
         }
     }
@@ -126,7 +126,7 @@ android {
         }
         // Real signing material lives outside the repository. Without it a
         // release build falls back to the debug key so local builds still run;
-        // `docs/BUILD_AND_RELEASE.md` §5 explains why that must never ship.
+        // `docs/BUILD_AND_RELEASE.md` Â§5 explains why that must never ship.
         if (keystorePropertiesFile.exists()) {
             release {
                 storeFile file(keystoreProperties['storeFile'])
@@ -209,3 +209,4 @@ dependencies {
         implementation jscFlavor
     }
 }
+
