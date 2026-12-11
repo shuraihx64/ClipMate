@@ -41,6 +41,15 @@ export interface SettingsState {
 
 export const DEFAULT_CEILING = 720;
 export const DEFAULT_CONTAINER: 'mp4' | 'mkv' = 'mp4';
+export const DEFAULT_DOWNLOAD_LOCATION = 'Downloads/ClipMate';
+
+export function normalizeDownloadLocation(location: string | null | undefined): string {
+  const value = (location ?? '').trim();
+  if (!value) return DEFAULT_DOWNLOAD_LOCATION;
+  // Migrate old default to the new Downloads base (native splits into /Video and /Audio).
+  if (value.replace(/\\/g, '/').toLowerCase() === 'movies/clipmate') return DEFAULT_DOWNLOAD_LOCATION;
+  return value;
+}
 
 export const CEILING_OPTIONS = [2160, 1440, 1080, 720, 480, 360] as const;
 
@@ -84,7 +93,7 @@ export const useSettingsStore = create<SettingsState>((set) => ({
   embedMetadata: true,
   embedThumbnail: true,
   maxConcurrentDownloads: 1,
-  downloadLocation: 'Movies/ClipMate',
+  downloadLocation: 'Downloads/ClipMate',
   hydrated: false,
 
   applySettings: (settings) =>
@@ -99,7 +108,7 @@ export const useSettingsStore = create<SettingsState>((set) => ({
       embedMetadata: settings.embedMetadata,
       embedThumbnail: settings.embedThumbnail,
       maxConcurrentDownloads: settings.maxConcurrentDownloads,
-      downloadLocation: settings.downloadLocation || 'Movies/ClipMate',
+      downloadLocation: normalizeDownloadLocation(settings.downloadLocation),
       hydrated: true,
     }),
   applyCeiling: (height) => set({ ceiling: height }),

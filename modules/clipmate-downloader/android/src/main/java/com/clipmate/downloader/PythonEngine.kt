@@ -289,11 +289,14 @@ internal class PythonEngine(
       }
       val subtitlePath = data.optString("subtitlePath", "").ifBlank { null }
       val thumbnailPath = data.optString("thumbnailPath", "").ifBlank { null }
-      val hasVideo = videoPath != null
+      // Trust the requested stream shape, not just whatever paths came back.
+      // An audio-only request must never take the merge path even if an
+      // unexpected video file exists in the temp dir.
+      val hasVideo = request.videoFormatId != null && videoPath != null
 
       // Audio-only selections have no video stream; the audio file is the
       // finished media and must still go through the extras pass.
-      val primaryPath = videoPath ?: audioPath
+      val primaryPath = if (hasVideo) videoPath else (audioPath ?: videoPath)
       if (primaryPath == null) {
         throw EngineException("EXTRACT_FAILED", "The extractor produced no media stream.")
       }
@@ -340,7 +343,8 @@ internal class PythonEngine(
       transition(state, "finalizing", emitProgress = true)
 
       val extension = MediaPublisher.extensionOf(output)
-      val displayName = "${MediaPublisher.sanitizeName(request.title)}.$extension"
+      val fallbackName = if (hasVideo) "ClipMate video" else "ClipMate audio"
+      val displayName = "${MediaPublisher.sanitizeName(request.title, fallbackName)}.$extension"
       val published = MediaPublisher.publish(
         context = context,
         jobId = state.id,
@@ -348,6 +352,7 @@ internal class PythonEngine(
         displayName = displayName,
         extension = extension,
         downloadLocation = request.downloadLocation,
+        audioOnly = !hasVideo,
       )
 
       state.status = "completed"
@@ -576,25 +581,25 @@ internal class PythonEngine(
       state.totalBytes = parsed.optDouble("totalBytes", 0.0)
     }
 
+    val speed = if (parsed.isNull("speedBytesPerSecond")) {
+      null
+    } else {
+      parsed.optDouble("speedBytesPerSecond")
+    }
+    val eta = if (parsed.isNull("etaSeconds")) null else parsed.optDouble("etaSeconds")
+
     emit(
       "onProgress",
-      progressMap(
-        state = state,
-        status = "downloading",
-        speed = if (parsed.isNull("speedBytesPerSecond")) {
-          null
-        } else {
-          parsed.optDouble("speedBytesPerSecond")
-        },
-        eta = if (parsed.isNull("etaSeconds")) null else parsed.optDouble("etaSeconds"),
-      ),
+      progressMap(state = state, status = "downloading", speed = speed, eta = eta),
     )
 
     val now = System.currentTimeMillis()
     if (now - state.lastNotifiedAt >= 500L) {
       state.lastNotifiedAt = now
-      val total = state.totalBytes
-      val percent = if (total != null && total > 0.0) {
+      // Same guard as JobCard: never show more transferred than the total.
+      // A stale total from the previous stream becomes indeterminate, not 100%.
+      val total = state.totalBytes?.takeIf { it > 0.0 && it >= state.downloadedBytes }
+      val percent = if (total != null) {
         ((state.downloadedBytes / total) * 100.0).toInt().coerceIn(0, 100)
       } else {
         null
@@ -606,6 +611,10 @@ internal class PythonEngine(
         title = state.title,
         progress = percent,
         status = "downloading",
+        downloadedBytes = state.downloadedBytes,
+        totalBytes = total,
+        speedBytesPerSecond = speed,
+        etaSeconds = eta,
       )
     }
   }
@@ -752,7 +761,10 @@ internal class PythonEngine(
   }
 
   private fun activeJobCount(): Int =
-    jobs.values.count { it.status !in setOf("completed", "failed", "cancelled") }
+    // A paused job has no worker; keeping the foreground service (and its last
+    // "Downloading 42%" text) alive would be a stuck notification and would burn
+    // the dataSync foreground-service time budget for nothing.
+    jobs.values.count { it.status !in setOf("completed", "failed", "cancelled", "paused") }
 
   private fun syncForegroundService() {
     if (activeJobCount() == 0) {
@@ -762,7 +774,7 @@ internal class PythonEngine(
 
   private fun cancelAllActive() {
     jobs.values
-      .filter { it.status !in setOf("completed", "failed", "cancelled") }
+      .filter { it.status !in setOf("completed", "failed", "cancelled", "paused") }
       .forEach { it.control.cancel() }
   }
 

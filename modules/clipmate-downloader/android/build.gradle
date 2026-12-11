@@ -53,4 +53,7 @@ dependencies {
   // ship native libraries; on x86_64 probe() reports ffmpeg as unavailable and
   // split-stream videos fail with MERGE_UNAVAILABLE instead of pretending.
   implementation 'io.github.maitrungduc1410:ffmpeg-kit-min:9.0.2'
+
+  // Pure naming rules (MediaPaths) run as JVM unit tests; no device needed.
+  testImplementation 'junit:junit:4.13.2'
 }

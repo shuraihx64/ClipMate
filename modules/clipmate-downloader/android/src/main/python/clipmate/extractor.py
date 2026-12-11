@@ -148,6 +148,20 @@ def _platform(info, webpage):
     return (extractor.split(":")[0] or "web")[:40]
 
 
+def _size_bytes(fmt, info):
+    size = _nonnegative_int(fmt.get("filesize") or fmt.get("filesize_approx"))
+    if size is not None and size > 0:
+        return size
+
+    # Some extractors omit both size fields. A bitrate*duration estimate is
+    # better than "unknown" for the quality picker and for progress totals.
+    tbr = _positive_float(fmt.get("tbr"))
+    duration = _positive_float(fmt.get("duration") or info.get("duration"))
+    if tbr is None or duration is None:
+        return None
+    return int((tbr * 1000.0 / 8.0) * duration)
+
+
 def _formats(info):
     raw = info.get("formats") or [info]
     formats = []
@@ -174,9 +188,7 @@ def _formats(info):
             "videoCodec": _codec_or_none(vcodec),
             "audioCodec": _codec_or_none(acodec),
             "bitrate": _nonnegative_float(fmt.get("tbr")),
-            "filesizeBytes": _nonnegative_int(
-                fmt.get("filesize") or fmt.get("filesize_approx")
-            ),
+            "filesizeBytes": _size_bytes(fmt, info),
             "language": _string_or_none(fmt.get("language")),
         })
 

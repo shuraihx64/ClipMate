@@ -25,7 +25,7 @@ export interface StartRequest {
   audioFormatId: string | null;
   container: 'mp4' | 'mkv' | 'm4a';
   audioFormat?: 'm4a' | 'mp3' | 'opus';
-  /** Relative MediaStore folder, e.g. Movies/ClipMate. */
+  /** Relative MediaStore base folder, e.g. Downloads/ClipMate (native splits Video/Audio). */
   downloadLocation?: string;
   /** Used for the temporary file name only; sanitised natively. */
   title: string;

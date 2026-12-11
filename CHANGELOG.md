@@ -51,6 +51,13 @@ phase milestone is tagged on `main`.
 
 ### Fixed
 
+- Audio-only downloads no longer fail after the bytes finish transferring. The publisher inserted
+  audio into `MediaStore.Audio` with the video setting's `RELATIVE_PATH` (`Movies/ClipMate`), which
+  Android rejects for the audio collection; audio now remaps to `Music/ClipMate` (or keeps a valid
+  audio folder), uses an `audio/*` MIME even when the source is WebM, and falls back to the
+  collection's default folder if the provider still refuses the path. The Saved screen also derives
+  open/share MIME from the MediaStore URI, so audio rows play and share as audio instead of
+  `video/mp4`. Native changes require a device rebuild/verification.
 - Pause/Resume no longer restarts from zero: paused, failed and interrupted jobs keep their
   `video.*`/`audio.*` partial files, progress resumes from the persisted byte count instead of
   emitting a zeroed event, and a completed stream in a split download is counted from its real file
@@ -65,6 +72,10 @@ phase milestone is tagged on `main`.
 
 ### Changed
 
+- The download notification now shows the same detail as the download card: transferred size of
+  total plus percentage (`12.3 MB of 45.6 MB (27%)`) and a speed/ETA line, instead of a bare
+  percentage. Values are formatted with the same rules as the in-app card, and a paused job no
+  longer leaves its last progress notification (or the foreground service) running.
 - Download progress UI now guards invalid total-size estimates (prevents impossible states like downloaded bytes exceeding total size). Native Python progress accounting was hardened for split video+audio totals; native changes require device rebuild/verification.
 - Refreshed launcher/splash/adaptive icons (including monochrome layer), added a Home theme toggle with smoother theme transitions, and kept screen headers fixed outside scroll content.
 - Download actions now go through `DownloadManager`; the previous direct-native `service.ts` is gone.

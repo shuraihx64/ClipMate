@@ -41,7 +41,7 @@ export const SavedVideoCard = memo(function SavedVideoCard({
   return (
     <Card className="gap-3">
       <View className="flex-row gap-3">
-        <View className="h-16 w-16 items-center justify-center overflow-hidden rounded-thumb bg-surface-alt">
+        <View className="items-center justify-center overflow-hidden rounded-thumb bg-surface-alt" style={{ width: 100, height: 52 }}>
           {job.thumbnailUrl ? (
             <Image
               source={{ uri: job.thumbnailUrl }}
@@ -56,11 +56,11 @@ export const SavedVideoCard = memo(function SavedVideoCard({
         </View>
 
         <View className="flex-1 gap-1">
-          <Text variant="body" className="font-medium" numberOfLines={2}>
+          <Text variant="body" className="font-medium" numberOfLines={2} ellipsizeMode="tail">
             {job.displayName ?? job.title ?? 'Untitled video'}
           </Text>
           <Text variant="caption" tone="muted">
-            {meta.join(' • ')}
+            {meta.join(' · ')}
           </Text>
         </View>
       </View>
@@ -71,6 +71,7 @@ export const SavedVideoCard = memo(function SavedVideoCard({
           size="sm"
           icon={<Play size={16} color={palette.onPrimary} />}
           onPress={() => onPlay(job)}
+          className="self-start px-2 min-h-[34px] py-1"
         />
         <View className="flex-row items-center gap-1 rounded-full bg-surface-alt p-1">
           <IconButton

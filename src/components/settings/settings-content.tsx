@@ -330,7 +330,7 @@ export function SettingsContent(): React.ReactElement {
             <SettingRow
               icon={<FolderOpen size={18} color={palette.fgMuted} />}
               title="Save location"
-              description="Choose a folder on this device"
+              description="Videos save here; audio saves to Music"
               onPress={() => {
                 void (async () => {
                   try {
@@ -351,7 +351,7 @@ export function SettingsContent(): React.ReactElement {
                     const decoded = decodeURIComponent(uri);
                     const match = decoded.match(/tree\/(.+)$/);
                     const picked = match?.[1] ? match[1].replace(/^primary:/, '').replace(/:/g, '/') : uri;
-                    await actions.setDownloadLocation(picked || 'Movies/ClipMate');
+                    await actions.setDownloadLocation(picked || 'Downloads/ClipMate');
                   } catch {
                     setConfirm({
                       title: 'Could not change save location',

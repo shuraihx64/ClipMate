@@ -17,6 +17,7 @@ export interface SegmentedControlProps<T extends string> {
   onChange: (value: T) => void;
   /** Accessible group label, e.g. "Theme". */
   accessibilityLabel: string;
+  disabled?: boolean;
 }
 
 /**
@@ -28,6 +29,7 @@ export function SegmentedControl<T extends string>({
   value,
   onChange,
   accessibilityLabel,
+  disabled = false,
 }: SegmentedControlProps<T>) {
   const { palette, theme } = useResolvedTheme();
   const [width, setWidth] = useState(0);
@@ -77,10 +79,11 @@ export function SegmentedControl<T extends string>({
           <Pressable
             key={option.value}
             accessibilityRole="radio"
-            accessibilityState={{ selected }}
+            accessibilityState={{ selected, disabled }}
             accessibilityLabel={option.label}
+            disabled={disabled}
             onPress={() => onChange(option.value)}
-            className="min-h-[40px] flex-1 flex-row items-center justify-center gap-1.5 rounded-[7px] px-2"
+            className={`min-h-[40px] flex-1 flex-row items-center justify-center gap-1.5 rounded-[7px] px-2 ${disabled ? 'opacity-50' : ''}`}
           >
             {option.icon ? option.icon(selected) : null}
             <Text

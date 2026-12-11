@@ -21,7 +21,7 @@ const COPY: Record<DownloadErrorCode, { title: string; retryable: boolean }> = {
   CANCELLED: { title: 'Download cancelled.', retryable: false },
   INTERRUPTED: { title: 'The download was interrupted before it finished.', retryable: true },
   PERMISSION_DENIED: { title: 'Storage permission is required to save videos.', retryable: false },
-  PUBLISH_FAILED: { title: 'The video downloaded but could not be added to your gallery.', retryable: true },
+  PUBLISH_FAILED: { title: 'The file downloaded but could not be saved to your device.', retryable: true },
   ENGINE_UNAVAILABLE: { title: 'The download engine is not installed in this build.', retryable: false },
   UNKNOWN: { title: 'Something went wrong. Try again.', retryable: true },
 };

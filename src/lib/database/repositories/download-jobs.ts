@@ -134,12 +134,13 @@ export async function findActiveByCanonical(canonicalUrl: string): Promise<Downl
   return row ? mapJobRow(row) : null;
 }
 
-/** Everything Home needs: active work first, then the last few finished jobs. */
+/** Everything Home needs: active work first, then recent failed/cancelled rows. */
 export async function listActivity(limit = 20): Promise<DownloadJob[]> {
   const db = getDatabase();
   const rows = await db.getAllAsync<DownloadJobRow>(
     `SELECT ${JOB_COLUMNS} FROM download_jobs
-      ORDER BY (status IN ('COMPLETED','FAILED','CANCELLED')) ASC, created_at DESC
+      WHERE status != 'COMPLETED'
+      ORDER BY (status IN ('FAILED','CANCELLED')) ASC, created_at DESC
       LIMIT ?`,
     limit,
   );

@@ -124,7 +124,7 @@ export default function RootLayout() {
               </View>
               <View style={{ flex: 1, justifyContent: 'flex-end' }}>
                 <RNText style={{ color: palette.fgMuted, fontSize: 15, lineHeight: 22, textAlign: 'center' }}>
-                  Made with love from Sri Lanka
+                  Made with ❤️ from Sri Lanka
                 </RNText>
               </View>
             </View>

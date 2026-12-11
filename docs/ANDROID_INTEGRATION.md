@@ -136,20 +136,29 @@ dependencies {
 ## 6. Storage and MediaStore
 
 ```text
-temp:       cache/downloads/<jobId>/…          (yt-dlp output, deleted after publish)
-published:  MediaStore.Video, RELATIVE_PATH = Movies/ClipMate/
+temp:       cache/downloads/<jobId>/…          (yt-dlp output, deleted after completion/cancel)
+published:  MediaStore.Video, RELATIVE_PATH = Movies/ClipMate/   (video)
+            MediaStore.Audio, RELATIVE_PATH = Music/ClipMate/    (audio-only)
 ```
 
 Publication, as implemented:
 
 1. Download (and merge, if split) into app-private cache.
-2. `resolver.insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI)` with sanitised `DISPLAY_NAME`,
-   `MIME_TYPE` (`video/mp4` or `video/x-matroska`), `RELATIVE_PATH=Movies/ClipMate`, `IS_PENDING=1`.
-3. Stream-copy bytes into the returned URI, then clear `IS_PENDING`.
-4. Read back size from the `AssetFileDescriptor` and width/height/MIME from
-   `MediaMetadataRetriever`.
-5. Emit `onFinished` with the URI; only then does TypeScript write `COMPLETED`.
-6. Delete the temp directory, whether the job succeeded or failed.
+2. Pick the collection from the selection, not from the extension: an audio-only job inserts
+   `MediaStore.Audio.Media.EXTERNAL_CONTENT_URI`, everything else inserts
+   `MediaStore.Video.Media.EXTERNAL_CONTENT_URI`. The `MIME_TYPE` comes from `MediaPaths`, so an
+   audio-only WebM is `audio/webm`, never `video/webm`.
+3. `RELATIVE_PATH` must belong to the collection: a video folder such as `Movies/ClipMate` is
+   remapped to `Music/ClipMate` for audio (and a folder the provider rejects falls back to the
+   collection default). MediaProvider throws `IllegalArgumentException` for a cross-collection
+   path; that used to fail every audio download after the bytes had transferred.
+4. Stream-copy bytes into the returned URI, then clear `IS_PENDING` (`MediaColumns.IS_PENDING`).
+5. Read back size from the `AssetFileDescriptor` and width/height/MIME from
+   `MediaMetadataRetriever`; audio rows do not record a resolution (cover art reports as a video
+   track).
+6. Emit `onFinished` with the URI; only then does TypeScript write `COMPLETED`.
+7. Completed and explicitly cancelled jobs delete the temp directory; paused/failed jobs keep it
+   for Resume (see §7).
 
 Details that bite:
 
@@ -157,7 +166,9 @@ Details that bite:
   the system may show a suffixed variant; never assume it matches the title.
 - Files created by the app are owned by it, so deletion via MediaStore works without
   `MANAGE_EXTERNAL_STORAGE`. Never request that permission.
-- A wrong MIME breaks the system player and the share sheet; the mapper is in `MediaPublisher`.
+- A wrong MIME breaks the system player and the share sheet; the mapper is `MediaPaths`, and the
+  Saved screen re-derives the type from the MediaStore URI (audio vs video) because `webm` is
+  ambiguous by extension alone.
 - Filename sanitisation strips `/ \ : * ? " < > |`, control characters, collapses whitespace, caps
   at 80 characters and trims trailing dots/spaces.
 - A failed copy deletes the pending MediaStore row so no invisible ghost remains.
@@ -176,6 +187,11 @@ Implementation notes:
 - Start work from the Download tap (a user action), which is exactly the trigger these APIs expect.
 - Notification channel `downloads` (`IMPORTANCE_LOW`, no sound), progress updates from the native
   side, actions: Cancel, Open app. Post the notification from Kotlin so it survives activity death.
+  The progress notification mirrors the download card: content text is `12.3 MB of 45.6 MB (27%)`
+  and the sub-text/big-text line carries `2.3 MB/s · 1m 12s left`. Byte/speed/ETA values come from
+  the same progress event the card renders, formatted with the same rules as `format.ts`.
+  A paused job has no worker and is not counted as active, so pausing the last download stops the
+  foreground service and clears the notification instead of freezing it at the last percentage.
 - `POST_NOTIFICATIONS` is requested at the first download intent, not at launch. If denied,
   downloads still run with an in-app indicator.
 - Android 15's `dataSync` cap and Android 16 quotas are the reason progress must be resumable: on

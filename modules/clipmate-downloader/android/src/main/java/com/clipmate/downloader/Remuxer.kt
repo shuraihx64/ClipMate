@@ -133,18 +133,29 @@ internal object Remuxer {
       thumbnailInput = nextInput++
     }
 
-    args += listOf("-map", "0")
+    val ext = output.extension.lowercase()
+    val audioOnlyOutput = ext in setOf("mp3", "m4a", "aac", "wav", "flac", "ogg", "opus")
+
+    // For audio outputs, map only audio from source when attaching our own
+    // thumbnail to avoid duplicate/competing cover-art video streams.
+    if (audioOnlyOutput && thumbnailInput != null) {
+      args += listOf("-map", "0:a?")
+    } else {
+      args += listOf("-map", "0")
+    }
     subtitleInput?.let { args += listOf("-map", "$it:0?") }
     thumbnailInput?.let { args += listOf("-map", "$it:0") }
     chaptersInput?.let { args += listOf("-map_chapters", "$it") }
 
     args += listOf("-c", "copy")
     subtitleInput?.let {
-      val ext = output.extension.lowercase()
       args += listOf("-c:s", if (ext == "mp4" || ext == "m4v" || ext == "mov") "mov_text" else "copy")
     }
-    thumbnailInput?.let { addAttachedPicture(args, options) }
+    thumbnailInput?.let { addAttachedPicture(args, options, audioOnlyOutput) }
     addMetadata(args, options)
+    if (ext == "mp3") {
+      args += listOf("-id3v2_version", "3")
+    }
 
     args += output.absolutePath
     execute(args.toTypedArray(), "processing the file")
@@ -156,12 +167,20 @@ internal object Remuxer {
    * WebP cover art with `-c copy`. That failure used to abort the whole
    * chapter/metadata pass. The media streams are still copied untouched.
    */
-  private fun addAttachedPicture(args: MutableList<String>, options: RemuxOptions) {
+  private fun addAttachedPicture(
+    args: MutableList<String>,
+    options: RemuxOptions,
+    audioOnlyOutput: Boolean = false,
+  ) {
     val index = options.thumbnailIndex.coerceAtLeast(0)
     args += listOf(
       "-c:v:$index", "mjpeg",
       "-disposition:v:$index", "attached_pic",
     )
+    if (audioOnlyOutput) {
+      // Helps some players/taggers recognize the embedded cover art.
+      args += listOf("-metadata:s:v", "title=Album cover", "-metadata:s:v", "comment=Cover (front)")
+    }
   }
 
   private fun addMetadata(args: MutableList<String>, options: RemuxOptions) {

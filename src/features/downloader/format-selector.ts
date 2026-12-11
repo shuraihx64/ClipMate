@@ -1,4 +1,4 @@
-﻿import type { FormatSummary } from '@/features/downloader/types';
+import type { FormatSummary } from '@/features/downloader/types';
 
 /**
  * Pure format selection. No network, no native calls, no persistence of
@@ -55,7 +55,7 @@ function isEnglishAudio(format: FormatSummary): boolean {
   return lang === 'en' || lang.startsWith('en-') || lang.startsWith('en_') || lang === 'eng' || lang === 'english';
 }
 
-function preferEnglishAudio(formats: FormatSummary[]): FormatSummary[] {
+export function preferEnglishAudio(formats: FormatSummary[]): FormatSummary[] {
   const english = formats.filter((f) => isEnglishAudio(f));
   return english.length > 0 ? english : formats;
 }
@@ -176,7 +176,6 @@ export function selectFormat(request: SelectionRequest): SelectionResult {
     container: mergeContainer(video, audio, preferredContainer),
   };
 }
-
 
 
 

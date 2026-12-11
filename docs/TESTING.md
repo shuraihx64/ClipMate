@@ -56,6 +56,12 @@ Everything else is secondary. Tests never hit the network; recorded fixtures and
 ### Formatters
 - Byte sizes, durations, ETA, dates (locale-stable expectations).
 
+### Publishing paths (native, JVM)
+- Audio-only job → `MediaStore.Audio`, `audio/*` MIME, `RELATIVE_PATH` remapped from `Movies/...`
+  to `Music/...`; valid audio folders (`Music/...`, `Podcasts/...`) are preserved.
+- Audio-only WebM never claims `video/webm`; video mapping is unchanged.
+- Saved-screen MIME is derived from the MediaStore URI so audio rows open and share as audio.
+
 ## 4. Database tests
 
 - Fresh open applies all migrations; `user_version` equals latest.
@@ -108,7 +114,8 @@ platforms change without notice and would make CI flaky.
 | Notification | actions cancel and open the app |
 | Pause/Resume | pause mid-download, wait, resume → progress continues from the paused byte count, not 0 |
 | Kill | force-stop mid-download → relaunch shows interrupted, Resume continues from the partial file |
-| Storage | file exists in `Movies/ClipMate/`, plays in system player, share works |
+| Storage | video exists in `Movies/ClipMate/`, plays in system player, share works |
+| Audio | audio-only download (m4a and webm source) saves under `Music/ClipMate/`, plays and shares as audio |
 | Offline | start download with airplane mode → clear retryable error |
 | Themes | all four modes across all three tabs, including dialogs and sheets |
 | Scale | 200% font, small screen (≤ 5.5"), no clipping |

@@ -5,7 +5,7 @@ import { Text } from '@/components/ui/text';
 export interface EmptyStateProps {
   icon: React.ReactNode;
   title: string;
-  description: string;
+  description?: string;
   action?: React.ReactNode;
 }
 
@@ -18,9 +18,11 @@ export function EmptyState({ icon, title, description, action }: EmptyStateProps
       <Text variant="section" className="text-center">
         {title}
       </Text>
-      <Text variant="body" tone="muted" className="text-center">
-        {description}
-      </Text>
+      {description ? (
+        <Text variant="body" tone="muted" className="text-center">
+          {description}
+        </Text>
+      ) : null}
       {action ? <View className="pt-2">{action}</View> : null}
     </View>
   );

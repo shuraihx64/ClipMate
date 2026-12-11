@@ -2,14 +2,15 @@ import * as Clipboard from 'expo-clipboard';
 import { Check, Download, Music2, Video, X } from 'lucide-react-native';
 import { useCallback, useMemo, useState } from 'react';
 import { Modal, Pressable, View } from 'react-native';
+import Animated, { FadeIn, SlideInDown } from 'react-native-reanimated';
 
-import { Button } from '@/components/ui/button';
+import { Button, IconButton } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { IconButton } from '@/components/ui/button';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { Text } from '@/components/ui/text';
 import { UrlInput } from '@/components/ui/url-input';
 import { errorTitle } from '@/features/downloader/errors';
+import { preferEnglishAudio } from '@/features/downloader/format-selector';
 import { formatBytes } from '@/lib/utils/format';
 import { parseVideoUrl } from '@/features/downloader/url-validation';
 import { useDownloadAction } from '@/hooks/use-download-action';
@@ -36,27 +37,57 @@ function audioLabel(format: FormatSummary): string {
   return 'Audio';
 }
 
-function buildVideoOptions(formats: FormatSummary[]): QualityOption[] {
+function estimateSizeBytes(
+  format: FormatSummary,
+  durationSeconds: number | null | undefined,
+): number | null {
+  if (format.filesizeBytes != null && format.filesizeBytes > 0) return format.filesizeBytes;
+  const bitrateKbps = format.bitrate;
+  if (!bitrateKbps || bitrateKbps <= 0 || !durationSeconds || durationSeconds <= 0) return null;
+  // tbr is kbps (kilobits/s). Result is an estimate, not an exact file size.
+  return Math.round((bitrateKbps * 1000 * durationSeconds) / 8);
+}
+
+function isEnglishAudio(format: FormatSummary): boolean {
+  const lang = format.language?.toLowerCase();
+  return !!lang && (lang === 'en' || lang.startsWith('en-'));
+}
+
+function audioPreferenceScore(format: FormatSummary): number {
+  const hasAud = !!format.audioCodec && format.audioCodec !== 'none';
+  if (!hasAud) return 0;
+  if (isEnglishAudio(format)) return 3;
+  if (!format.language || format.language === 'und') return 2;
+  return 1;
+}
+
+function buildVideoOptions(
+  formats: FormatSummary[],
+  durationSeconds?: number | null,
+): QualityOption[] {
   const byHeight = new Map<number, FormatSummary>();
   for (const f of formats) {
     if (!f.height || f.videoCodec === 'none' || !f.videoCodec) continue;
     const existing = byHeight.get(f.height);
+    if (!existing) {
+      byHeight.set(f.height, f);
+      continue;
+    }
+    const score = audioPreferenceScore(f);
+    const existingScore = audioPreferenceScore(existing);
     if (
-      !existing ||
-      (f.bitrate ?? 0) > (existing.bitrate ?? 0) ||
-      (!!f.audioCodec &&
-        f.audioCodec !== 'none' &&
-        !(existing.audioCodec && existing.audioCodec !== 'none'))
+      score > existingScore ||
+      (score === existingScore && (f.bitrate ?? 0) > (existing.bitrate ?? 0))
     ) {
       byHeight.set(f.height, f);
     }
   }
 
-  const bestAudio = formats
-    .filter(
+  const bestAudio = preferEnglishAudio(
+    formats.filter(
       (f) => f.audioCodec && f.audioCodec !== 'none' && (!f.videoCodec || f.videoCodec === 'none'),
-    )
-    .sort((a, b) => (b.bitrate ?? 0) - (a.bitrate ?? 0))[0];
+    ),
+  ).sort((a, b) => (b.bitrate ?? 0) - (a.bitrate ?? 0))[0];
 
   return [...byHeight.entries()]
     .sort((a, b) => b[0] - a[0])
@@ -67,11 +98,13 @@ function buildVideoOptions(formats: FormatSummary[]): QualityOption[] {
         f.videoCodec &&
         f.videoCodec !== 'none'
       );
+      const videoSize = estimateSizeBytes(f, durationSeconds);
+      const audioSize = bestAudio ? estimateSizeBytes(bestAudio, durationSeconds) : null;
       const totalSize = isCombined
-        ? (f.filesizeBytes ?? null)
-        : f.filesizeBytes != null && bestAudio?.filesizeBytes != null
-          ? f.filesizeBytes + bestAudio.filesizeBytes
-          : (f.filesizeBytes ?? null);
+        ? videoSize
+        : videoSize != null && audioSize != null
+          ? videoSize + audioSize
+          : videoSize;
       return {
         id: String(height),
         label: `${height}p`,
@@ -82,7 +115,10 @@ function buildVideoOptions(formats: FormatSummary[]): QualityOption[] {
     });
 }
 
-function buildAudioOptions(formats: FormatSummary[]): QualityOption[] {
+function buildAudioOptions(
+  formats: FormatSummary[],
+  durationSeconds?: number | null,
+): QualityOption[] {
   const audio = formats
     .filter(
       (f) => f.audioCodec && f.audioCodec !== 'none' && (!f.videoCodec || f.videoCodec === 'none'),
@@ -114,7 +150,7 @@ function buildAudioOptions(formats: FormatSummary[]): QualityOption[] {
       id: String(target),
       label: `${target} kbps`,
       hint: best.ext?.toUpperCase(),
-      sizeBytes: best.filesizeBytes,
+      sizeBytes: estimateSizeBytes(best, durationSeconds),
       formatId: best.formatId,
     };
   });
@@ -148,6 +184,7 @@ export function DownloadComposer() {
   useSharedUrl(handleSharedUrl);
 
   const engineReady = status === 'ready';
+  const controlsBusy = busy || actionPhase === 'fetching' || actionPhase === 'starting';
 
   const helper = useMemo(() => {
     if (message) return message;
@@ -171,10 +208,11 @@ export function DownloadComposer() {
     setMessage(null);
     try {
       const extracted = await inspect(parsed.url);
+      const duration = extracted.metadata.durationSeconds;
       const opts =
         mediaType === 'audio'
-          ? buildAudioOptions(extracted.formats)
-          : buildVideoOptions(extracted.formats);
+          ? buildAudioOptions(extracted.formats, duration)
+          : buildVideoOptions(extracted.formats, duration);
       if (opts.length === 0) {
         setTone('error');
         setMessage(
@@ -215,7 +253,7 @@ export function DownloadComposer() {
         formatId: selectedFormatId,
       });
       if (outcome.ok) {
-        setActionPhase('downloading');
+        setActionPhase('idle');
         setTone('muted');
         setMessage('Download started. See progress below.');
         setUrl('');
@@ -252,25 +290,24 @@ export function DownloadComposer() {
           setUrl(next);
           setMessage(null);
           setTone('muted');
-          if (actionPhase === 'downloading') setActionPhase('idle');
         }}
         onPastePress={handlePaste}
         onClearPress={() => {
           setUrl('');
           setMessage(null);
           setTone('muted');
-          if (actionPhase === 'downloading') setActionPhase('idle');
         }}
         placeholder="Paste a video or audio link"
         error={tone === 'error' ? (helper ?? undefined) : undefined}
         onSubmitEditing={() => void handleSubmit()}
-        editable={!busy}
+        disabled={controlsBusy}
       />
 
       <SegmentedControl<MediaType>
         accessibilityLabel="Media type"
         value={mediaType}
         onChange={setMediaType}
+        disabled={controlsBusy}
         options={[
           {
             value: 'video',
@@ -313,33 +350,35 @@ export function DownloadComposer() {
             ? 'Fetching qualities...'
             : actionPhase === 'starting'
               ? 'Starting download...'
-              : actionPhase === 'downloading'
-                ? 'Downloading'
-                : mediaType === 'audio'
-                  ? 'Download audio'
-                  : 'Download video'
+              : mediaType === 'audio'
+                ? 'Download audio'
+                : 'Download video'
         }
         onPress={() => void handleSubmit()}
         loading={busy}
-        disabled={!engineReady || (actionPhase === 'idle' ? url.trim().length === 0 : true)}
+        disabled={!engineReady || controlsBusy || url.trim().length === 0}
         icon={<Download size={18} color="#FFFFFF" />}
       />
 
       <Modal
         visible={pickerOpen}
         transparent
-        animationType="slide"
+        animationType="none"
         onRequestClose={() => setPickerOpen(false)}
       >
-        <Pressable
-          className="flex-1 justify-end"
-          style={{ backgroundColor: 'rgba(0,0,0,0.25)' }}
-          onPress={() => setPickerOpen(false)}
-        >
-          <Pressable
-            onPress={(event) => event.stopPropagation()}
+        <View className="flex-1 justify-end">
+          <Animated.View entering={FadeIn.duration(180)} className="absolute inset-0">
+            <Pressable
+              className="flex-1"
+              style={{ backgroundColor: 'rgba(0,0,0,0.25)' }}
+              onPress={() => setPickerOpen(false)}
+            />
+          </Animated.View>
+          <Animated.View
+            entering={SlideInDown.duration(220)}
             className="rounded-t-card border-t border-line bg-surface px-5 pb-8 pt-4"
           >
+            <Pressable onPress={(event) => event.stopPropagation()}>
             <View className="mb-3 flex-row items-center justify-between">
               <View>
                 <Text variant="section">
@@ -381,14 +420,24 @@ export function DownloadComposer() {
                         {option.label}
                       </Text>
                       {option.hint ? (
-                        <Text variant="caption" tone="muted">
-                          {option.hint}
-                        </Text>
+                        <>
+                          <Text variant="caption" tone="muted">
+                            ·
+                          </Text>
+                          <Text variant="caption" tone="muted">
+                            {option.hint}
+                          </Text>
+                        </>
                       ) : null}
                       {option.sizeBytes ? (
-                        <Text variant="caption" tone="muted">
-                          {formatBytes(option.sizeBytes)}
-                        </Text>
+                        <>
+                          <Text variant="caption" tone="muted">
+                            ·
+                          </Text>
+                          <Text variant="caption" tone="muted">
+                            {formatBytes(option.sizeBytes)}
+                          </Text>
+                        </>
                       ) : null}
                     </View>
                     {selected ? <Check size={18} color={palette.primary} /> : null}
@@ -404,8 +453,9 @@ export function DownloadComposer() {
                 icon={<Download size={18} color="#FFFFFF" />}
               />
             </View>
-          </Pressable>
-        </Pressable>
+            </Pressable>
+          </Animated.View>
+        </View>
       </Modal>
     </Card>
   );

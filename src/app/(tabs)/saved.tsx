@@ -48,7 +48,7 @@ export default function SavedScreen(): React.ReactElement {
       {library.totals.videos > 0 ? (
         <Text variant="caption" tone="muted" className="pb-2">
           {library.totals.videos} {library.totals.videos === 1 ? 'video' : 'videos'}
-          {totalLabel ? ` ? ${totalLabel}` : ''}
+          {totalLabel ? ` · ${totalLabel}` : ''}
         </Text>
       ) : null}
       <FlatList
@@ -67,7 +67,6 @@ export default function SavedScreen(): React.ReactElement {
               <EmptyState
                 icon={<FolderDown size={24} color={palette.fgMuted} />}
                 title="Nothing saved yet"
-                description="Videos you save will show up here."
               />
             </View>
           ) : undefined

@@ -286,7 +286,7 @@ describe('DownloadManager.start', () => {
         embedMetadata: true,
         embedThumbnail: true,
         audioFormat: 'mp3',
-        downloadLocation: 'Movies/ClipMate',
+        downloadLocation: 'Downloads/ClipMate',
       }),
     });
     if (!port) throw new Error('expected fake port');

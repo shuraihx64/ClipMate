@@ -9,6 +9,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.IBinder
+import java.util.Locale
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
@@ -56,6 +57,10 @@ internal class DownloadForegroundService : Service() {
       title: String,
       progress: Int?,
       status: String,
+      downloadedBytes: Double? = null,
+      totalBytes: Double? = null,
+      speedBytesPerSecond: Double? = null,
+      etaSeconds: Double? = null,
     ) {
       if (activeCount <= 0) {
         stop(context)
@@ -74,6 +79,10 @@ internal class DownloadForegroundService : Service() {
         title = title,
         progress = progress,
         status = status,
+        downloadedBytes = downloadedBytes,
+        totalBytes = totalBytes,
+        speedBytesPerSecond = speedBytesPerSecond,
+        etaSeconds = etaSeconds,
       )
       runCatching {
         manager.notify(NOTIFICATION_ID, notification)
@@ -135,6 +144,44 @@ internal class DownloadForegroundService : Service() {
       manager.createNotificationChannel(channel)
     }
 
+    /**
+     * Same human formatting as `src/lib/utils/format.ts`, so the notification and
+     * the card never disagree about what "1.5 MB" means.
+     */
+    private val BYTE_UNITS = arrayOf("B", "KB", "MB", "GB", "TB")
+
+    private fun formatBytes(bytes: Double?): String? {
+      if (bytes == null || !bytes.isFinite() || bytes < 0) return null
+      if (bytes < 1024) return "${Math.round(bytes)} B"
+
+      var value = bytes
+      var unitIndex = 0
+      while (value >= 1024 && unitIndex < BYTE_UNITS.lastIndex) {
+        value /= 1024
+        unitIndex += 1
+      }
+
+      val decimals = when {
+        value >= 100 -> 0
+        value >= 10 -> 1
+        else -> 2
+      }
+      return String.format(Locale.US, "%.${decimals}f %s", value, BYTE_UNITS[unitIndex])
+    }
+
+    private fun formatSpeed(bytesPerSecond: Double?): String? =
+      formatBytes(bytesPerSecond)?.let { "$it/s" }
+
+    private fun formatEta(seconds: Double?): String? {
+      if (seconds == null || !seconds.isFinite() || seconds < 0) return null
+      val total = Math.round(seconds)
+      if (total < 60) return "${total}s left"
+      val minutes = total / 60
+      val rest = total % 60
+      if (minutes < 60) return "${minutes}m ${rest}s left"
+      return "${minutes / 60}h ${minutes % 60}m left"
+    }
+
     private fun buildNotification(
       context: Context,
       activeCount: Int,
@@ -142,12 +189,36 @@ internal class DownloadForegroundService : Service() {
       title: String,
       progress: Int?,
       status: String,
+      downloadedBytes: Double? = null,
+      totalBytes: Double? = null,
+      speedBytesPerSecond: Double? = null,
+      etaSeconds: Double? = null,
     ): Notification {
-            val statusText = when {
+      // Mirror the download card: "12.3 MB of 45.6 MB (27%)" plus "2.3 MB/s · 1m 12s left".
+      // A multi-job notification keeps the aggregate message instead of one job's numbers.
+      val transferred = if (downloadedBytes != null && downloadedBytes > 0) {
+        formatBytes(downloadedBytes)
+      } else {
+        null
+      }
+      val total = formatBytes(totalBytes)
+      val byteLine = when {
+        transferred == null -> null
+        total == null -> "$transferred downloaded"
+        progress != null -> "$transferred of $total ($progress%)"
+        else -> "$transferred of $total"
+      }
+      val detailLine = if (activeCount <= 1 && status == "downloading") {
+        listOfNotNull(formatSpeed(speedBytesPerSecond), formatEta(etaSeconds)).joinToString(" · ")
+      } else {
+        ""
+      }
+      val statusText = when {
         activeCount > 1 -> "$activeCount downloads active"
         status == "merging" -> "Processing media..."
         status == "finalizing" -> "Saving to gallery..."
         status == "queued" -> "Queued..."
+        byteLine != null -> byteLine
         progress != null -> "Downloading $progress%"
         else -> "Downloading..."
       }
@@ -167,6 +238,13 @@ internal class DownloadForegroundService : Service() {
         .setOngoing(true)
         .setOnlyAlertOnce(true)
         .setCategory(Notification.CATEGORY_PROGRESS)
+
+      if (detailLine.isNotEmpty()) {
+        // Long lines get ellipsised when collapsed, so the expanded view repeats
+        // both lines in full, exactly like the card's meta row.
+        builder.setSubText(detailLine)
+        builder.setStyle(Notification.BigTextStyle().bigText("$statusText\n$detailLine"))
+      }
 
       if (progress != null && status == "downloading") {
         builder.setProgress(100, progress.coerceIn(0, 100), false)

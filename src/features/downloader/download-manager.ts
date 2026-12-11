@@ -1,5 +1,5 @@
 ﻿import { errorTitle, makeError } from '@/features/downloader/errors';
-import { hasAudio, hasVideo, selectFormat, type Container, type MediaType } from '@/features/downloader/format-selector';
+import { hasAudio, hasVideo, preferEnglishAudio, selectFormat, type Container, type MediaType } from '@/features/downloader/format-selector';
 import { heightFromQuality, isActiveStatus, qualityFromHeight } from '@/features/downloader/job';
 import type { JobPatch, NewJob } from '@/lib/database/repositories/download-jobs';
 import { mapNativeError } from '@/features/downloader/native/errors';
@@ -111,7 +111,7 @@ export class DownloadManager {
         embedMetadata: true,
         embedThumbnail: true,
         audioFormat: 'mp3' as const,
-        downloadLocation: 'Movies/ClipMate',
+        downloadLocation: 'Downloads/ClipMate',
       }));
   }
 
@@ -252,9 +252,10 @@ export class DownloadManager {
             container: picked.ext === 'mkv' ? 'mkv' : 'mp4',
           };
         } else if (hasVideo(picked)) {
-          const audio = extraction.formats
-            .filter((format) => hasAudio(format) && !hasVideo(format))
-            .sort((a, b) => (b.bitrate ?? 0) - (a.bitrate ?? 0))[0];
+          const audioFormats = preferEnglishAudio(
+            extraction.formats.filter((format) => hasAudio(format) && !hasVideo(format)),
+          );
+          const audio = audioFormats.sort((a, b) => (b.bitrate ?? 0) - (a.bitrate ?? 0))[0];
           if (audio) {
             selection = ffmpegAvailable
               ? {

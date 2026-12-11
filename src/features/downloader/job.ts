@@ -59,4 +59,17 @@ export function progressFraction(job: Pick<DownloadJob, 'progress' | 'status'>):
   return Math.min(1, job.progress / 100);
 }
 
+export function isAudioJob(
+  job: Pick<DownloadJob, 'actualCodec' | 'actualResolution' | 'containerFormat' | 'fileExtension'>,
+): boolean {
+  if (job.actualCodec?.startsWith('audio:')) return true;
+  if (job.containerFormat === 'auto' && !job.actualResolution) return true;
+  const ext = (job.fileExtension ?? '').toLowerCase();
+  return ['m4a', 'mp3', 'opus', 'ogg', 'aac', 'wav', 'flac'].includes(ext) && !job.actualResolution;
+}
+
+export function mediaTypeLabel(job: Pick<DownloadJob, 'actualCodec' | 'actualResolution' | 'containerFormat' | 'fileExtension'>): 'Audio' | 'Video' {
+  return isAudioJob(job) ? 'Audio' : 'Video';
+}
+
 

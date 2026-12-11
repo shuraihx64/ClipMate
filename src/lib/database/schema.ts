@@ -78,7 +78,7 @@ CREATE TABLE app_settings (
   wifi_only                INTEGER NOT NULL DEFAULT 0 CHECK (wifi_only IN (0,1)),
   max_concurrent_downloads INTEGER NOT NULL DEFAULT 1
                            CHECK (max_concurrent_downloads IN (1,2,3)),
-  download_location        TEXT NOT NULL DEFAULT 'Movies/ClipMate',
+  download_location        TEXT NOT NULL DEFAULT 'Downloads/ClipMate',
   created_at               INTEGER NOT NULL,
   updated_at               INTEGER NOT NULL
 )`.trim();

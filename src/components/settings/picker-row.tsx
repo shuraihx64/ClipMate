@@ -1,6 +1,7 @@
 import { Check, ChevronRight, X } from 'lucide-react-native';
 import { useState } from 'react';
 import { Modal, Pressable, View } from 'react-native';
+import Animated, { FadeIn, SlideInDown } from 'react-native-reanimated';
 
 import { SettingRow } from '@/components/settings/setting-row';
 import { IconButton } from '@/components/ui/button';
@@ -61,14 +62,22 @@ export function PickerRow<T extends string | number>({
       <Modal
         visible={open}
         transparent
-        animationType="slide"
+        animationType="none"
         onRequestClose={() => setOpen(false)}
       >
-        <Pressable className="flex-1 justify-end" style={{ backgroundColor: 'rgba(0,0,0,0.25)' }} onPress={() => setOpen(false)}>
-          <Pressable
-            onPress={(event) => event.stopPropagation()}
+        <View className="flex-1 justify-end">
+          <Animated.View entering={FadeIn.duration(180)} className="absolute inset-0">
+            <Pressable
+              className="flex-1"
+              style={{ backgroundColor: 'rgba(0,0,0,0.25)' }}
+              onPress={() => setOpen(false)}
+            />
+          </Animated.View>
+          <Animated.View
+            entering={SlideInDown.duration(220)}
             className="rounded-t-card border-t border-line bg-surface px-5 pb-8 pt-4"
           >
+            <Pressable onPress={(event) => event.stopPropagation()}>
             <View className="mb-3 flex-row items-center justify-between">
               <View className="flex-1 pr-2">
                 <Text variant="section">{title}</Text>
@@ -114,8 +123,9 @@ export function PickerRow<T extends string | number>({
                 );
               })}
             </View>
-          </Pressable>
-        </Pressable>
+            </Pressable>
+          </Animated.View>
+        </View>
       </Modal>
     </>
   );

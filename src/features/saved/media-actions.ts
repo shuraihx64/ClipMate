@@ -2,30 +2,29 @@ import * as FileSystemLegacy from 'expo-file-system/legacy';
 import * as IntentLauncher from 'expo-intent-launcher';
 import * as Sharing from 'expo-sharing';
 
+import { mimeForMedia, shareExtension } from '@/features/saved/media-mime';
+
 /**
- * Opening and sharing a published video.
+ * Opening and sharing a published file.
  *
  * The file lives in MediaStore behind a `content://` URI, so the app grants the
  * receiving component read access explicitly and passes the real MIME type ?
- * a wrong type breaks the system player and the share sheet.
+ * a wrong type breaks the system player and the share sheet. Audio rows must be
+ * opened as audio, or a music player will not resolve the VIEW intent.
  */
 
 const FLAG_GRANT_READ_URI_PERMISSION = 1;
-
-export function mimeForExtension(extension: string | null): string {
-  return extension?.toLowerCase() === 'mkv' ? 'video/x-matroska' : 'video/mp4';
-}
 
 export async function openVideo(fileUri: string, extension: string | null): Promise<void> {
   await IntentLauncher.startActivityAsync('android.intent.action.VIEW', {
     data: fileUri,
     flags: FLAG_GRANT_READ_URI_PERMISSION,
-    type: mimeForExtension(extension),
+    type: mimeForMedia(extension, fileUri),
   });
 }
 
 export async function shareVideo(fileUri: string, extension: string | null): Promise<void> {
-  const mimeType = mimeForExtension(extension);
+  const mimeType = mimeForMedia(extension, fileUri);
 
   // Fast path: share the content:// URI directly via system SEND intent.
   try {
@@ -51,14 +50,14 @@ export async function shareVideo(fileUri: string, extension: string | null): Pro
   let uriToShare = fileUri;
   let tempUri: string | null = null;
   if (fileUri.startsWith('content://')) {
-    const ext = extension?.toLowerCase() === 'mkv' ? 'mkv' : 'mp4';
+    const ext = shareExtension(extension);
     tempUri = `${FileSystemLegacy.cacheDirectory ?? ''}clipmate-share-${Date.now()}.${ext}`;
     await FileSystemLegacy.copyAsync({ from: fileUri, to: tempUri });
     uriToShare = tempUri;
   }
 
   try {
-    await Sharing.shareAsync(uriToShare, { mimeType, dialogTitle: 'Share video' });
+    await Sharing.shareAsync(uriToShare, { mimeType, dialogTitle: 'Share' });
   } finally {
     if (tempUri) {
       await FileSystemLegacy.deleteAsync(tempUri, { idempotent: true }).catch(() => undefined);

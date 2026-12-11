@@ -62,7 +62,9 @@ export function UrlInput({
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Clear link"
+            accessibilityState={{ disabled }}
             hitSlop={8}
+            disabled={disabled}
             onPress={onClearPress ?? (() => onChangeText(''))}
             className="p-1"
           >
@@ -72,7 +74,9 @@ export function UrlInput({
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Paste from clipboard"
+            accessibilityState={{ disabled }}
             hitSlop={8}
+            disabled={disabled}
             onPress={onPastePress}
             className="p-1"
           >
