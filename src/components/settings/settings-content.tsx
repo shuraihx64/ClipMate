@@ -143,6 +143,9 @@ export function SettingsContent(): React.ReactElement {
   const [checkingAppUpdate, setCheckingAppUpdate] = useState(false);
   const [checkingYtdlpUpdate, setCheckingYtdlpUpdate] = useState(false);
   const [updateModal, setUpdateModal] = useState<UpdateModalState>(null);
+  const [updateModalContent, setUpdateModalContent] = useState<UpdateModalState>(null);
+  useEffect(() => { if (updateModal) setUpdateModalContent(updateModal); }, [updateModal]);
+  const modal = updateModal ?? updateModalContent;
 
   const version = Constants.expoConfig?.version ?? '0.1.0';
   const engineLabel =
@@ -172,7 +175,7 @@ export function SettingsContent(): React.ReactElement {
   }));
 
   return (
-    <ScrollView contentContainerStyle={{ paddingBottom: 32 }} showsVerticalScrollIndicator={false}>
+    <ScrollView contentContainerStyle={{ paddingBottom: 88 }} showsVerticalScrollIndicator={false}>
       <View className="gap-4">
         {actions.error ? (
           <Text variant="caption" tone="danger">
@@ -489,35 +492,35 @@ export function SettingsContent(): React.ReactElement {
 
       <Portal>
         <Dialog visible={!!updateModal} onDismiss={() => { if (updateModal?.phase !== 'checking') setUpdateModal(null); }}>
-          <Dialog.Title>{updateModal?.title ?? ''}</Dialog.Title>
+          <Dialog.Title>{modal?.title ?? ''}</Dialog.Title>
           <Dialog.Content>
             <View className="gap-3">
               <View className="flex-row items-center gap-3">
                 <View className="h-10 w-10 items-center justify-center rounded-control bg-bg">
-                  {updateModal?.phase === 'checking' ? <RefreshCw size={20} color={palette.primary} /> : null}
-                  {updateModal?.phase === 'available' ? <Download size={20} color={palette.primary} /> : null}
-                  {updateModal?.phase === 'up-to-date' ? <CheckCircle2 size={20} color={palette.primary} /> : null}
-                  {updateModal?.phase === 'error' ? <AlertCircle size={20} color={palette.danger} /> : null}
+                  {modal?.phase === 'checking' ? <RefreshCw size={20} color={palette.primary} /> : null}
+                  {modal?.phase === 'available' ? <Download size={20} color={palette.primary} /> : null}
+                  {modal?.phase === 'up-to-date' ? <CheckCircle2 size={20} color={palette.primary} /> : null}
+                  {modal?.phase === 'error' ? <AlertCircle size={20} color={palette.danger} /> : null}
                 </View>
                 <View className="flex-1">
-                  <Text variant="body" tone="muted">{updateModal?.message ?? ''}</Text>
+                  <Text variant="body" tone="muted">{modal?.message ?? ''}</Text>
                 </View>
               </View>
 
-              {updateModal?.versionLabel ? (
-                <Text variant="caption" tone="muted">{updateModal.versionLabel}</Text>
+              {modal?.versionLabel ? (
+                <Text variant="caption" tone="muted">{modal?.versionLabel}</Text>
               ) : null}
 
               <View className="gap-1.5">
-                <ProgressBar value={updateModal?.progress ?? 0} accessibilityLabel={updateModal?.title} />
+                <ProgressBar value={modal?.progress ?? 0} accessibilityLabel={modal?.title} />
                 <Text variant="caption" tone="muted">
-                  {updateModal?.phase === 'checking'
-                    ? `Checking... ${Math.round((updateModal.progress ?? 0) * 100)}%`
-                    : updateModal?.phase === 'available'
+                  {modal?.phase === 'checking'
+                    ? `Checking... ${Math.round((modal?.progress ?? 0) * 100)}%`
+                    : modal?.phase === 'available'
                       ? 'Update found'
-                      : updateModal?.phase === 'up-to-date'
+                      : modal?.phase === 'up-to-date'
                         ? 'No update needed'
-                        : updateModal?.phase === 'error'
+                        : modal?.phase === 'error'
                           ? 'Check failed'
                           : ''}
                 </Text>
@@ -525,24 +528,25 @@ export function SettingsContent(): React.ReactElement {
             </View>
           </Dialog.Content>
           <Dialog.Actions>
-            {updateModal?.phase === 'checking' ? null : (
-              <>
-                <PaperButton icon={({ size, color }) => <X size={size} color={color} />} onPress={() => setUpdateModal(null)}>Close</PaperButton>
-                {updateModal?.url && (updateModal?.phase === 'available' || updateModal?.phase === 'up-to-date') ? (
-                  <PaperButton
-                    icon={({ size, color }) => <ExternalLink size={size} color={color} />}
-                    textColor={palette.primary}
-                    onPress={() => {
-                      const url = updateModal?.url;
-                      setUpdateModal(null);
-                      if (url) void Linking.openURL(url);
-                    }}
-                  >
-                    {updateModal?.phase === 'available' ? 'Open release' : 'Open releases'}
-                  </PaperButton>
-                ) : null}
-              </>
-            )}
+            {modal && modal.phase !== 'checking' ? (
+              <PaperButton style={{ borderRadius: 999 }} buttonColor={palette.surfaceAlt} contentStyle={{ paddingHorizontal: 8 }} icon={({ size, color }) => <X size={size} color={color} />} textColor={palette.fg} onPress={() => setUpdateModal(null)}>Close</PaperButton>
+            ) : null}
+            {modal && modal.phase !== 'checking' && updateModal?.url && (modal.phase === 'available' || modal.phase === 'up-to-date') ? (
+              <PaperButton
+                style={{ borderRadius: 999 }}
+                buttonColor={palette.surfaceAlt}
+                contentStyle={{ paddingHorizontal: 8 }}
+                icon={({ size, color }) => <ExternalLink size={size} color={color} />}
+                textColor={palette.primary}
+                onPress={() => {
+                  const url = updateModal?.url;
+                  setUpdateModal(null);
+                  if (url) void Linking.openURL(url);
+                }}
+              >
+                {modal?.phase === 'available' ? 'Open release' : 'Open releases'}
+              </PaperButton>
+            ) : null}
           </Dialog.Actions>
         </Dialog>
       </Portal>
@@ -555,11 +559,14 @@ export function SettingsContent(): React.ReactElement {
           </Dialog.Content>
           <Dialog.Actions>
             {!confirmDialog?.hideCancel ? (
-              <PaperButton icon={({ size, color }) => <X size={size} color={color} />} onPress={() => setConfirm(null)}>
+              <PaperButton style={{ borderRadius: 999 }} buttonColor={palette.surfaceAlt} contentStyle={{ paddingHorizontal: 8 }} icon={({ size, color }) => <X size={size} color={color} />} textColor={palette.fg} onPress={() => setConfirm(null)}>
                 Cancel
               </PaperButton>
             ) : null}
             <PaperButton
+              style={{ borderRadius: 999 }}
+              buttonColor={palette.surfaceAlt}
+              contentStyle={{ paddingHorizontal: 8 }}
               icon={({ size, color }) => {
                 const label = confirmDialog?.confirmLabel ?? 'OK';
                 if (label === 'Open') return <ExternalLink size={size} color={color} />;

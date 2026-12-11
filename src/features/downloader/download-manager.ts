@@ -164,10 +164,8 @@ export class DownloadManager {
       if (duplicate.status === 'paused') {
         return this.resume(duplicate.id);
       }
-      return {
-        ok: false,
-        error: makeError('DUPLICATE_JOB', `Active job ${duplicate.id} already covers this video.`),
-      };
+      // Already active; treat as in-progress instead of a confusing duplicate error.
+      return { ok: true, jobId: duplicate.id };
     }
 
 
@@ -386,13 +384,14 @@ export class DownloadManager {
     const job = await this.store.findById(jobId);
     if (!job) return { ok: false, error: makeError('UNKNOWN', 'Job to resume no longer exists.') };
     if (isActiveStatus(job.status)) {
-      return { ok: false, error: makeError('DUPLICATE_JOB', 'The job is still running.') };
+      // Already running/resuming; treat as success.
+      return { ok: true, jobId };
     }
     if (job.status === 'completed') {
       return { ok: false, error: makeError('DUPLICATE_JOB', 'This download is already completed.') };
     }
     if (this.resumeInFlight.has(jobId)) {
-      return { ok: false, error: makeError('DUPLICATE_JOB', 'Resume already in progress.') };
+      return { ok: true, jobId };
     }
     this.resumeInFlight.add(jobId);
     this.pauseRequested.delete(jobId);

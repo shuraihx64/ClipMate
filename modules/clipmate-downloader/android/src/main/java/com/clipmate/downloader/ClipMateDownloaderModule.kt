@@ -64,6 +64,11 @@ class ClipMateDownloaderModule : Module() {
       mapOf("deleted" to engine.deleteVideo(fileUri))
     }
 
+    AsyncFunction("notifyResult") { title: String, body: String, success: Boolean ->
+      DownloadForegroundService.notifyResult(requireContext(), title, body, success)
+      null
+    }
+
     OnDestroy {
       if (::engine.isInitialized) engine.shutdown()
     }

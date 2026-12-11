@@ -61,6 +61,7 @@ export interface DownloaderPort {
   getJob(jobId: string): Promise<NativeJobSnapshot | null>;
   /** Deletes through MediaStore. Resolves `false` if the URI no longer exists. */
   deleteVideo(fileUri: string): Promise<boolean>;
+  notifyResult?(title: string, body: string, success: boolean): Promise<void>;
   subscribe(listener: (event: PortEvent) => void): () => void;
 }
 

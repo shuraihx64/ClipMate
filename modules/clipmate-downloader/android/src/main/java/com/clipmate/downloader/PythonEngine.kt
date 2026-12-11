@@ -145,6 +145,14 @@ internal class PythonEngine(
     val control = EngineControl { json -> onPythonProgress(state, json) }
     state = JobState(request.jobId, request.title, control)
 
+    val existing = jobs[request.jobId]
+    if (existing != null) {
+      if (existing.status in setOf("completed", "failed", "cancelled", "paused")) {
+        jobs.remove(request.jobId, existing)
+      } else {
+        throw EngineException("DUPLICATE_JOB", "Job ${request.jobId} is already running.")
+      }
+    }
     if (jobs.putIfAbsent(request.jobId, state) != null) {
       throw EngineException("DUPLICATE_JOB", "Job ${request.jobId} is already running.")
     }

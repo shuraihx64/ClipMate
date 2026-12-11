@@ -1,9 +1,10 @@
-﻿import { AlertCircle, Ban, CheckCircle2, Loader2, Pause, Play, RotateCcw, X } from 'lucide-react-native';
+﻿import { AlertCircle, ArrowDownToLine, Ban, CheckCircle2, Pause, Play, RotateCcw, X } from 'lucide-react-native';
 import { Image } from 'expo-image';
-import { memo, useState } from 'react';
+import { memo, useEffect, useState } from 'react';
 import { View } from 'react-native';
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 
-import { SpinningIcon } from '@/components/ui/animated-icon';
+
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { ProgressBar } from '@/components/ui/progress-bar';
@@ -22,6 +23,39 @@ export interface JobCardProps {
   onCancel: () => void;
   onRetry: () => void;
   onDismiss: () => void;
+}
+
+function DownloadingIcon({ color }: { color: string }): React.ReactElement {
+  const y = useSharedValue(0);
+  const opacity = useSharedValue(1);
+  useEffect(() => {
+    y.value = withRepeat(
+      withSequence(
+        withTiming(4, { duration: 500, easing: Easing.inOut(Easing.quad) }),
+        withTiming(-2, { duration: 350, easing: Easing.out(Easing.quad) }),
+        withTiming(0, { duration: 250, easing: Easing.inOut(Easing.quad) }),
+      ),
+      -1,
+      false,
+    );
+    opacity.value = withRepeat(
+      withSequence(
+        withTiming(0.45, { duration: 500, easing: Easing.inOut(Easing.quad) }),
+        withTiming(1, { duration: 600, easing: Easing.out(Easing.quad) }),
+      ),
+      -1,
+      false,
+    );
+  }, [opacity, y]);
+  const style = useAnimatedStyle(() => ({
+    transform: [{ translateY: y.value }],
+    opacity: opacity.value,
+  }));
+  return (
+    <Animated.View style={style}>
+      <ArrowDownToLine size={14} color={color} />
+    </Animated.View>
+  );
 }
 
 export const JobCard = memo(function JobCard({ job, progress, onPause, onResume, onCancel, onRetry, onDismiss }: JobCardProps): React.ReactElement {
@@ -48,9 +82,7 @@ export const JobCard = memo(function JobCard({ job, progress, onPause, onResume,
   const label = jobStatusLabel(job.status);
 
   const statusIcon = active && !paused ? (
-    <SpinningIcon>
-      <Loader2 size={13} color={palette.primary} />
-    </SpinningIcon>
+    <DownloadingIcon color={palette.primary} />
   ) : paused ? (
     <Pause size={13} color={palette.warning} />
   ) : job.status === 'failed' ? (

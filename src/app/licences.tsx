@@ -40,7 +40,10 @@ export default function LicencesScreen(): React.ReactElement {
   const { palette } = useResolvedTheme();
 
   const handleBack = () => {
-    // Always return to Settings tab (router.back() can land on Home tab).
+    if (router.canGoBack()) {
+      router.back();
+      return;
+    }
     router.replace('/(tabs)/settings');
   };
 

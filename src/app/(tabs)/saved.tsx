@@ -81,8 +81,11 @@ export default function SavedScreen(): React.ReactElement {
             <Text variant="body" tone="muted">{dialog?.message ?? ''}</Text>
           </Dialog.Content>
           <Dialog.Actions>
-            <Button icon={({ size, color }) => <X size={size} color={color} />} onPress={library.closeConfirm}>Cancel</Button>
+            <Button style={{ borderRadius: 999 }} buttonColor={palette.surfaceAlt} contentStyle={{ paddingHorizontal: 8 }} icon={({ size, color }) => <X size={size} color={color} />} textColor={palette.fg} onPress={library.closeConfirm}>Cancel</Button>
             <Button
+              style={{ borderRadius: 999 }}
+              buttonColor={palette.surfaceAlt}
+              contentStyle={{ paddingHorizontal: 8 }}
               icon={({ size, color }) => (dialog?.destructive ? <Trash2 size={size} color={color} /> : <Check size={size} color={color} />)}
               textColor={dialog?.destructive ? palette.danger : palette.primary}
               onPress={() => {

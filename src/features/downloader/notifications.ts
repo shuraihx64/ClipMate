@@ -1,6 +1,7 @@
-﻿import * as Notifications from 'expo-notifications';
+import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 
+import { isEngineAvailable, nativePort } from '@/features/downloader/native';
 import type { DownloadJob } from '@/types/download';
 
 let configured = false;
@@ -36,15 +37,27 @@ export async function notifyDownloadFinished(job: DownloadJob): Promise<void> {
   notifiedJobIds.add(job.id);
 
   try {
-    await ensureConfigured();
-    const permissions = await Notifications.getPermissionsAsync();
-    if (!permissions.granted) return;
-
     const title = job.status === 'completed' ? 'Download complete' : 'Download failed';
     const body =
       job.status === 'completed'
         ? (job.title ?? 'Your media was saved.')
         : (job.errorMessage ?? 'Something went wrong.');
+
+    // Prefer native notification so we can show success/fail icon.
+    if (Platform.OS === 'android' && isEngineAvailable()) {
+      try {
+        if (nativePort?.notifyResult) {
+          await nativePort.notifyResult(title, body, job.status === 'completed');
+          return;
+        }
+      } catch {
+        // fall through to expo notifications
+      }
+    }
+
+    await ensureConfigured();
+    const permissions = await Notifications.getPermissionsAsync();
+    if (!permissions.granted) return;
 
     await Notifications.scheduleNotificationAsync({
       content: {
@@ -59,5 +72,3 @@ export async function notifyDownloadFinished(job: DownloadJob): Promise<void> {
     // Notifications are best-effort; never break downloads.
   }
 }
-
-
