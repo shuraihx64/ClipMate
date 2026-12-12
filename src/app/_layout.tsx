@@ -122,9 +122,12 @@ export default function RootLayout() {
                   ClipMate
                 </RNText>
               </View>
-              <View style={{ flex: 1, justifyContent: 'flex-end' }}>
+              <View style={{ flex: 1, justifyContent: 'flex-end', gap: 8 }}>
                 <RNText style={{ color: palette.fgMuted, fontSize: 15, lineHeight: 22, textAlign: 'center' }}>
-                  Made with â¤ï¸ from Sri Lanka
+                  Made with ❤️ from Sri Lanka
+                </RNText>
+                <RNText style={{ color: palette.fgMuted, fontSize: 12, lineHeight: 16, textAlign: 'center', opacity: 0.7 }}>
+                  {bootstrap.status === 'loading' ? `Starting... (${bootstrap.step ?? ''})` : bootstrap.status}{!fontsLoaded && !fontError ? ' / loading fonts' : ''}
                 </RNText>
               </View>
             </View>
