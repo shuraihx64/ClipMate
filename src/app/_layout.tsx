@@ -26,7 +26,7 @@ SplashScreen.preventAutoHideAsync().catch(() => {
 export default function RootLayout() {
   const { isDark, palette } = useResolvedTheme();
   const bootstrap = useAppBootstrap();
-  const [fontsLoaded] = useFonts({
+  const [fontsLoaded, fontError] = useFonts({
     Inter_400Regular,
     Inter_500Medium,
     Inter_600SemiBold,
@@ -99,7 +99,7 @@ export default function RootLayout() {
                 {bootstrap.message}
               </Text>
             </View>
-          ) : bootstrap.status === 'ready' && fontsLoaded ? (
+          ) : bootstrap.status === 'ready' && (fontsLoaded || !!fontError) ? (
             <Stack
               screenOptions={{
                 headerShown: false,
@@ -124,7 +124,7 @@ export default function RootLayout() {
               </View>
               <View style={{ flex: 1, justifyContent: 'flex-end' }}>
                 <RNText style={{ color: palette.fgMuted, fontSize: 15, lineHeight: 22, textAlign: 'center' }}>
-                  Made with ❤️ from Sri Lanka
+                  Made with â¤ï¸ from Sri Lanka
                 </RNText>
               </View>
             </View>
