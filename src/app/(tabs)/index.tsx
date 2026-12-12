@@ -1,6 +1,6 @@
-import { Activity, Clapperboard, Monitor, Moon, Sun, TestTube2 } from 'lucide-react-native';
-import { useCallback, useMemo, useState } from 'react';
-import { FlatList, Image, Modal, Pressable, Text as RNText, View } from 'react-native';
+import { Activity, Clapperboard, Monitor, Moon, Sun } from 'lucide-react-native';
+import { useCallback, useMemo } from 'react';
+import { FlatList, Pressable, View } from 'react-native';
 
 import { JobRow } from '@/components/downloads/job-row';
 import { DownloadComposer } from '@/components/home/download-composer';
@@ -29,8 +29,6 @@ export default function HomeScreen(): React.ReactElement {
   const { status, reason } = useEngineStatus();
   const { jobs, loading, dismiss } = useActivity();
   const { pause, resume, cancel, retry } = useDownloadAction();
-  const [showSplash, setShowSplash] = useState(false);
-
   const activeCount = useMemo(() => jobs.filter((job) => isActiveStatus(job.status)).length, [jobs]);
   const handlePause = useCallback((id: string) => { void pause(id); }, [pause]);
   const handleResume = useCallback((id: string) => { void resume(id); }, [resume]);
@@ -47,24 +45,14 @@ export default function HomeScreen(): React.ReactElement {
         title="ClipMate"
         subtitle="Paste a link. That's it."
         accessory={
-          <View style={{ flexDirection: 'row', gap: 8 }}>
-            <Pressable
-              onPress={() => setShowSplash(true)}
-              accessibilityRole="button"
-              accessibilityLabel="Test splash screen"
-              style={{ width: 40, height: 40, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: palette.surfaceAlt, borderWidth: 1, borderColor: palette.line }}
-            >
-              <TestTube2 size={18} color={palette.fg} />
-            </Pressable>
-            <Pressable
-              onPress={cycleTheme}
-              accessibilityRole="button"
-              accessibilityLabel="Toggle theme"
-              style={{ width: 40, height: 40, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: palette.surfaceAlt, borderWidth: 1, borderColor: palette.line }}
-            >
-              <ThemeIcon size={18} color={palette.fg} />
-            </Pressable>
-          </View>
+          <Pressable
+            onPress={cycleTheme}
+            accessibilityRole="button"
+            accessibilityLabel="Toggle theme"
+            style={{ width: 40, height: 40, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: palette.surfaceAlt, borderWidth: 1, borderColor: palette.line }}
+          >
+            <ThemeIcon size={18} color={palette.fg} />
+          </Pressable>
         }
       />
       <FlatList
@@ -129,32 +117,6 @@ export default function HomeScreen(): React.ReactElement {
           )
         }
       />
-
-      <Modal visible={showSplash} animationType="fade" onRequestClose={() => setShowSplash(false)}>
-        <Pressable
-          style={{ flex: 1, backgroundColor: palette.bg, alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 32, paddingVertical: 48 }}
-          onPress={() => setShowSplash(false)}
-          accessibilityRole="button"
-          accessibilityLabel="Close splash preview"
-        >
-          <View style={{ flex: 1 }} />
-          <View style={{ alignItems: 'center', gap: 16 }}>
-            <Image
-              source={require('../../../assets/images/icon.png')}
-              style={{ width: 112, height: 112, borderRadius: 24 }}
-              resizeMode="contain"
-            />
-            <RNText style={{ color: palette.fg, fontSize: 28, lineHeight: 34, fontWeight: '700', textAlign: 'center' }}>
-              ClipMate
-            </RNText>
-          </View>
-          <View style={{ flex: 1, justifyContent: 'flex-end' }}>
-            <RNText style={{ color: palette.fgMuted, fontSize: 15, lineHeight: 22, textAlign: 'center' }}>
-              Made with ❤️ from Sri Lanka
-            </RNText>
-          </View>
-        </Pressable>
-      </Modal>
     </Screen>
   );
 }
