@@ -24,6 +24,9 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Isolate website build from app tsconfig
+        run: rm -f tsconfig.json
+
       - name: Set up Node
         uses: actions/setup-node@v4
         with:
