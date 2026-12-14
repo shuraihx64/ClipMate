@@ -47,6 +47,22 @@ mobileMenu?.querySelectorAll('a[href]').forEach((link) => {
   });
 });
 
+for (const link of document.querySelectorAll<HTMLAnchorElement>('[data-home-link]')) {
+  link.addEventListener('click', (event) => {
+    const url = new URL(link.href, window.location.href);
+    const samePath =
+      url.pathname.replace(/\/$/, '') === window.location.pathname.replace(/\/$/, '');
+    if (!samePath) return;
+
+    event.preventDefault();
+    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    window.scrollTo({ top: 0, behavior: prefersReduced ? 'auto' : 'smooth' });
+    history.pushState(null, '', url.pathname);
+  });
+}
+
+enableFaqAnimation();
+
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)');
 
@@ -223,6 +239,82 @@ function enableMagneticButtons(): void {
     button.addEventListener('pointerleave', () => {
       button.style.setProperty('--tx', '0px');
       button.style.setProperty('--ty', '0px');
+    });
+  }
+}
+
+function enableFaqAnimation(): void {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+  const items = Array.from(document.querySelectorAll<HTMLDetailsElement>('.faq-item'));
+
+  for (const details of items) {
+    const summary = details.querySelector<HTMLElement>('summary');
+    const answer = details.querySelector<HTMLElement>('.faq-answer');
+    if (!summary || !answer) continue;
+
+    const closeDetails = (target: HTMLDetailsElement, targetAnswer: HTMLElement): void => {
+      if (!target.open) return;
+      const startHeight = targetAnswer.offsetHeight;
+      targetAnswer.style.height = `${startHeight}px`;
+      targetAnswer.style.opacity = '1';
+      targetAnswer.style.overflow = 'hidden';
+      requestAnimationFrame(() => {
+        targetAnswer.style.transition = 'height 220ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease';
+        targetAnswer.style.height = '0px';
+        targetAnswer.style.opacity = '0';
+      });
+
+      const onEnd = (event: TransitionEvent): void => {
+        if (event.propertyName !== 'height') return;
+        target.open = false;
+        targetAnswer.style.removeProperty('height');
+        targetAnswer.style.removeProperty('opacity');
+        targetAnswer.style.removeProperty('overflow');
+        targetAnswer.style.removeProperty('transition');
+        targetAnswer.removeEventListener('transitionend', onEnd);
+      };
+      targetAnswer.addEventListener('transitionend', onEnd);
+    };
+
+    const openDetails = (target: HTMLDetailsElement, targetAnswer: HTMLElement): void => {
+      const name = target.getAttribute('name');
+      if (name) {
+        for (const other of items) {
+          if (other !== target && other.open && other.getAttribute('name') === name) {
+            const otherAnswer = other.querySelector<HTMLElement>('.faq-answer');
+            if (otherAnswer) closeDetails(other, otherAnswer);
+            else other.open = false;
+          }
+        }
+      }
+
+      target.open = true;
+      const endHeight = targetAnswer.scrollHeight;
+      targetAnswer.style.height = '0px';
+      targetAnswer.style.opacity = '0';
+      targetAnswer.style.overflow = 'hidden';
+      requestAnimationFrame(() => {
+        targetAnswer.style.transition = 'height 220ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease';
+        targetAnswer.style.height = `${endHeight}px`;
+        targetAnswer.style.opacity = '1';
+      });
+
+      const onEnd = (event: TransitionEvent): void => {
+        if (event.propertyName !== 'height') return;
+        targetAnswer.style.height = 'auto';
+        targetAnswer.style.removeProperty('opacity');
+        targetAnswer.style.removeProperty('overflow');
+        targetAnswer.style.removeProperty('transition');
+        targetAnswer.removeEventListener('transitionend', onEnd);
+      };
+      targetAnswer.addEventListener('transitionend', onEnd);
+    };
+
+    summary.addEventListener('click', (event) => {
+      event.preventDefault();
+      if (details.open) closeDetails(details, answer);
+      else openDetails(details, answer);
     });
   }
 }

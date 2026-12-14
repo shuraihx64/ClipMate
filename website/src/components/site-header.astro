@@ -1,11 +1,11 @@
----
+﻿---
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const repo = 'https://github.com/shuraihx64/ClipMate';
 ---
 
 <header class="sticky top-0 z-50 border-b border-line/80 bg-bg/80 backdrop-blur-xl">
   <div class="container-page flex h-16 items-center justify-between gap-4">
-    <a href={`${base}/`} class="flex items-center gap-3 rounded-lg" aria-label="ClipMate home">
+    <a href={`${base}/`} data-home-link class="flex items-center gap-3 rounded-lg" aria-label="ClipMate home">
       <img
         src={`${base}/app-icon-small.png`}
         alt=""
@@ -17,7 +17,7 @@ const repo = 'https://github.com/shuraihx64/ClipMate';
     </a>
 
     <nav class="hidden items-center gap-1 md:flex" aria-label="Primary">
-      <a class="nav-link" href={`${base}/`}>Home</a>
+      <a class="nav-link" href={`${base}/`} data-home-link>Home</a>
       <a class="nav-link" href={`${base}/#features`}>Features</a>
       <a class="nav-link" href={`${base}/#how-it-works`}>How it works</a>
       <a class="nav-link" href={`${base}/#privacy`}>Privacy</a>
@@ -57,20 +57,33 @@ const repo = 'https://github.com/shuraihx64/ClipMate';
         </svg>
       </button>
 
-      <a
-        class="inline-flex h-10 items-center gap-2 rounded-xl border border-line bg-surface px-2.5 text-sm font-medium text-fg transition-colors hover:bg-surface-alt sm:px-3"
-        href={repo}
-        target="_blank"
-        rel="noopener noreferrer"
-        aria-label="ClipMate on GitHub"
-      >
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-          <path
-            d="M12 2C6.48 2 2 6.58 2 12.23c0 4.52 2.87 8.35 6.84 9.7.5.1.68-.22.68-.49 0-.24-.01-1.04-.01-1.89-2.78.61-3.37-1.21-3.37-1.21-.45-1.18-1.11-1.49-1.11-1.49-.91-.64.07-.63.07-.63 1 .07 1.53 1.06 1.53 1.06.9 1.57 2.36 1.12 2.94.86.09-.67.35-1.12.64-1.38-2.22-.26-4.56-1.14-4.56-5.06 0-1.12.39-2.03 1.03-2.75-.1-.26-.45-1.31.1-2.73 0 0 .84-.27 2.75 1.05A9.36 9.36 0 0 1 12 6.95c.85 0 1.71.12 2.51.35 1.91-1.32 2.75-1.05 2.75-1.05.55 1.42.2 2.47.1 2.73.64.72 1.03 1.63 1.03 2.75 0 3.93-2.34 4.8-4.57 5.05.36.32.68.94.68 1.9 0 1.37-.01 2.47-.01 2.81 0 .27.18.59.69.49A10.02 10.02 0 0 0 22 12.23C22 6.58 17.52 2 12 2Z"
-          ></path>
-        </svg>
-        <span class="hidden sm:inline">GitHub</span>
-      </a>
+      <div class="inline-flex h-10 items-stretch overflow-hidden rounded-xl border border-line bg-surface text-sm font-medium text-fg">
+        <a
+          class="inline-flex items-center gap-2 px-2.5 transition-colors hover:bg-surface-alt sm:px-3"
+          href={repo}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="Open ClipMate on GitHub"
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path
+              d="M12 2C6.48 2 2 6.58 2 12.23c0 4.52 2.87 8.35 6.84 9.7.5.1.68-.22.68-.49 0-.24-.01-1.04-.01-1.89-2.78.61-3.37-1.21-3.37-1.21-.45-1.18-1.11-1.49-1.11-1.49-.91-.64.07-.63.07-.63 1 .07 1.53 1.06 1.53 1.06.9 1.57 2.36 1.12 2.94.86.09-.67.35-1.12.64-1.38-2.22-.26-4.56-1.14-4.56-5.06 0-1.12.39-2.03 1.03-2.75-.1-.26-.45-1.31.1-2.73 0 0 .84-.27 2.75 1.05A9.36 9.36 0 0 1 12 6.95c.85 0 1.71.12 2.51.35 1.91-1.32 2.75-1.05 2.75-1.05.55 1.42.2 2.47.1 2.73.64.72 1.03 1.63 1.03 2.75 0 3.93-2.34 4.8-4.57 5.05.36.32.68.94.68 1.9 0 1.37-.01 2.47-.01 2.81 0 .27.18.59.69.49A10.02 10.02 0 0 0 22 12.23C22 6.58 17.52 2 12 2Z"
+            ></path>
+          </svg>
+          <span class="hidden sm:inline">Star us on GitHub</span>
+        </a>
+        <a
+          class="inline-flex items-center border-l border-line px-2.5 transition-colors hover:bg-surface-alt"
+          href={repo}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="Star ClipMate on GitHub"
+        >
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" class="text-accent" aria-hidden="true">
+            <path d="M12 2.5l2.95 5.98 6.6.96-4.78 4.66 1.13 6.58L12 17.57 6.1 20.68l1.13-6.58L2.45 9.44l6.6-.96L12 2.5Z"></path>
+          </svg>
+        </a>
+      </div>
 
       <details class="mobile-menu relative md:hidden">
         <summary
@@ -94,7 +107,7 @@ const repo = 'https://github.com/shuraihx64/ClipMate';
           class="absolute right-0 top-full mt-2 w-56 rounded-card border border-line bg-surface p-2 shadow-xl"
           aria-label="Mobile"
         >
-          <a class="nav-link block" href={`${base}/`}>Home</a>
+          <a class="nav-link block" href={`${base}/`} data-home-link>Home</a>
           <a class="nav-link block" href={`${base}/#features`}>Features</a>
           <a class="nav-link block" href={`${base}/#how-it-works`}>How it works</a>
           <a class="nav-link block" href={`${base}/#privacy`}>Privacy</a>
@@ -127,3 +140,8 @@ const repo = 'https://github.com/shuraihx64/ClipMate';
     content: '';
   }
 </style>
+
+
+
+
+
