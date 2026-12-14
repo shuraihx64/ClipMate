@@ -21,6 +21,7 @@
 </p>
 
 <p align="center">
+  <a href="#-download">Download</a> •
   <a href="#-screenshots">Screenshots</a> •
   <a href="#-why-clipmate">Why ClipMate</a> •
   <a href="#-features">Features</a> •
@@ -35,6 +36,25 @@
 > It does **not** bypass DRM, login walls, private content, or paywalls. It does **not** remove watermarks.
 
 ---
+
+
+## ⬇️ Download
+
+<p align="center">
+  📦 <a href="https://github.com/shuraihx64/ClipMate/releases/download/v1.0.0/ClipMate-v1.0.0-arm64-v8a-release.apk"><strong>Download APK</strong></a>
+  &nbsp;•&nbsp;
+  📝 <a href="https://github.com/shuraihx64/ClipMate/releases/tag/v1.0.0"><strong>Release Notes</strong></a>
+  &nbsp;•&nbsp;
+  🏷️ <a href="https://github.com/shuraihx64/ClipMate/releases/latest"><strong>All Releases</strong></a>
+</p>
+
+<p align="center">
+  📦 <strong>Latest:</strong> <code>v1.0.0</code> &nbsp;·&nbsp; 🤖 <strong>Android 10+</strong> &nbsp;·&nbsp; 🧩 <strong>ARM64</strong> (<code>arm64-v8a</code>)
+</p>
+
+> [!TIP]
+> 📲 Download the APK, install it on your Android device, and allow "Install unknown apps" if prompted.  
+> 📝 See the full [release notes](https://github.com/shuraihx64/ClipMate/releases/tag/v1.0.0) for highlights and details.
 
 ## 📱 Screenshots
 
