@@ -3,6 +3,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const repo = 'https://github.com/shuraihx64/ClipMate';
 const notices = `${repo}/blob/develop/licences/THIRD_PARTY_NOTICES.md`;
 const docs = `${repo}/tree/develop/docs`;
+const license = `${repo}/blob/develop/LICENSE`;
 ---
 
 <footer class="relative z-10 border-t border-line bg-surface/40">
@@ -41,41 +42,23 @@ const docs = `${repo}/tree/develop/docs`;
         <h2 class="text-xs font-semibold tracking-[0.16em] text-muted uppercase">Project</h2>
         <ul class="mt-4 space-y-3 text-sm">
           <li>
-            <a
-              class="text-fg/90 hover:text-accent-ink"
-              href={repo}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              GitHub repository
-            </a>
+            <a class="text-fg/90 hover:text-accent-ink" href={repo} target="_blank" rel="noopener noreferrer">GitHub repository</a>
           </li>
           <li>
-            <a
-              class="text-fg/90 hover:text-accent-ink"
-              href={notices}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Third-party licences
-            </a>
+            <a class="text-fg/90 hover:text-accent-ink" href={license} target="_blank" rel="noopener noreferrer">Licence (GPL-3.0)</a>
           </li>
           <li>
-            <a
-              class="text-fg/90 hover:text-accent-ink"
-              href={docs}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Documentation
-            </a>
+            <a class="text-fg/90 hover:text-accent-ink" href={notices} target="_blank" rel="noopener noreferrer">Third-party licences</a>
+          </li>
+          <li>
+            <a class="text-fg/90 hover:text-accent-ink" href={docs} target="_blank" rel="noopener noreferrer">Documentation</a>
           </li>
         </ul>
       </nav>
     </div>
 
     <div class="mt-8 flex flex-col gap-3 border-t border-line pt-6 text-xs text-muted sm:flex-row sm:items-end sm:justify-between">
-      <p>© 2026 ClipMate. Licensed under GPL-3.0-or-later.</p>
+      <p>© 2026 ClipMate. Licensed under <a class="underline decoration-line hover:text-accent-ink" href={license} target="_blank" rel="noopener noreferrer">GPL-3.0-or-later</a>.</p>
       <p>Made with 🧡 from Sri Lanka</p>
     </div>
   </div>

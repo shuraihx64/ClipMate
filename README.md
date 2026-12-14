@@ -6,8 +6,7 @@
 
 <p align="center">
   <strong>Paste a link. Save the media. Keep it local.</strong><br/>
-  ✨ Local-first Android media downloader (yt-dlp + FFmpeg) for 1000+ websites. Paste a public link, pick video/audio quality, and save with pause/resume, progress tracking, and a private on-device library.<br/>
-  <sub><strong>Android 10+</strong> (min SDK 29) &nbsp;·&nbsp; <strong>ARM64</strong> (<code>arm64-v8a</code>)</sub>
+  Local-first Android media downloader (yt-dlp + FFmpeg) for 1000+ websites. Paste a public link, pick video/audio quality, and save with pause/resume, progress tracking, and a private on-device library.
 </p>
 
 <p align="center">
