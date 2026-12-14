@@ -127,10 +127,14 @@ export const JobCard = memo(function JobCard({ job, progress, onPause, onResume,
           </View>
           <View className="flex-row items-center gap-1.5">
             {statusIcon}
-            <Text variant="caption" tone="muted" numberOfLines={1} ellipsizeMode="tail" className="flex-1">
+            <Text variant="caption" tone="muted" numberOfLines={1} ellipsizeMode="tail" className="min-w-0 shrink">
               {label}
-              {job.uploader ? ` · ${job.uploader}` : ''}
             </Text>
+            {job.uploader ? (
+              <Text variant="caption" tone="muted" numberOfLines={1} ellipsizeMode="tail" className="ml-auto min-w-0 max-w-[45%] shrink pl-3 text-right">
+                {job.uploader}
+              </Text>
+            ) : null}
           </View>
         </View>
       </View>
@@ -215,7 +219,10 @@ export const JobCard = memo(function JobCard({ job, progress, onPause, onResume,
 
       {job.status === 'cancelled' ? (
         <View className="flex-row items-center justify-between gap-2">
-          <Button label="Dismiss" variant="ghost" size="sm" icon={<X size={15} color={palette.fgMuted} />} onPress={onDismiss} className="self-start bg-surface-alt px-2 min-h-[34px] py-1" />
+          <View className="flex-row gap-2">
+            <Button label="Retry" size="sm" icon={<RotateCcw size={15} color={palette.onPrimary} />} onPress={onRetry} className="self-start px-2 min-h-[34px] py-1" />
+            <Button label="Dismiss" variant="ghost" size="sm" icon={<X size={15} color={palette.fgMuted} />} onPress={onDismiss} className="self-start bg-surface-alt px-2 min-h-[34px] py-1" />
+          </View>
           <View className="rounded-full bg-surface-alt px-2 py-0.5"><Text variant="caption" tone="muted">{platformLabel(job.platform)} · {mediaTypeLabel(job)}</Text></View>
         </View>
       ) : null}

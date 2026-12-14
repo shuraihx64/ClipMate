@@ -8,10 +8,10 @@ import android.provider.MediaStore
 import java.io.File
 
 /**
- * Publishes a finished temporary file through MediaStore: video into
- * `Movies/ClipMate`, audio-only into `Music/ClipMate` (the audio collection
- * rejects a `Movies/...` path).
+ * Publishes a finished temporary file through MediaStore.
  *
+ * Default saves go to the public Downloads collection under
+ * `Download/ClipMate/Video` or `Download/ClipMate/Audio` (see `MediaPaths`).
  * Scoped storage on API 29+ needs no permission for files the app owns, and
  * `IS_PENDING` keeps a half-copied file invisible to other apps.
  */
@@ -50,12 +50,18 @@ internal object MediaPublisher {
   ): Published {
     val resolver = context.contentResolver
     val mime = MediaPaths.mimeFor(extension, audioOnly)
-    val collection = if (audioOnly) {
-      MediaStore.Audio.Media.EXTERNAL_CONTENT_URI
-    } else {
-      MediaStore.Video.Media.EXTERNAL_CONTENT_URI
-    }
     val relativePath = MediaPaths.relativePath(downloadLocation, audioOnly)
+
+    // Save under the public Downloads collection when the target lives in
+    // Downloads/ (the default). The Audio/Video collections surface items as
+    // Music/Movies and often reject a Downloads/ relative path, which is why
+    // saves were landing in Movies/Music instead of the Downloads folder.
+    val downloadsTarget = MediaPaths.isDownloadsPath(relativePath)
+    val collection = when {
+      downloadsTarget -> MediaStore.Downloads.EXTERNAL_CONTENT_URI
+      audioOnly -> MediaStore.Audio.Media.EXTERNAL_CONTENT_URI
+      else -> MediaStore.Video.Media.EXTERNAL_CONTENT_URI
+    }
 
     val values = ContentValues().apply {
       put(MediaStore.MediaColumns.DISPLAY_NAME, displayName)
@@ -64,21 +70,28 @@ internal object MediaPublisher {
       put(MediaStore.MediaColumns.IS_PENDING, 1)
     }
 
-    // Prefer the requested path (Downloads/ClipMate/Video|Audio by default).
-    // Some MediaStore providers reject Downloads/ for Audio/Video collections or
-    // reject a specific subfolder, so fall back to collection-native locations.
-    val candidates = linkedSetOf(
-      relativePath,
-      "$relativePath/",
-      if (audioOnly) MediaPaths.AUDIO_FOLDER else MediaPaths.VIDEO_FOLDER,
-      if (audioOnly) "${MediaPaths.AUDIO_FOLDER}/" else "${MediaPaths.VIDEO_FOLDER}/",
-      if (audioOnly) "Music/ClipMate" else "Movies/ClipMate",
-      if (audioOnly) "Music/ClipMate/" else "Movies/ClipMate/",
-      if (audioOnly) "Music/" else "Movies/",
-      if (audioOnly) "Music" else "Movies",
-      if (audioOnly) "Downloads/" else "Downloads/",
-      if (audioOnly) "Downloads" else "Downloads",
-    )
+    // Prefer the requested path, then fall back within the same user-visible
+    // location. A Downloads target must never fall back to Movies/Music.
+    val candidates = linkedSetOf<String>().apply {
+      add(relativePath)
+      add("$relativePath/")
+      if (downloadsTarget) {
+        add(if (audioOnly) MediaPaths.AUDIO_FOLDER else MediaPaths.VIDEO_FOLDER)
+        add(if (audioOnly) "${MediaPaths.AUDIO_FOLDER}/" else "${MediaPaths.VIDEO_FOLDER}/")
+        add("Download/ClipMate")
+        add("Download/ClipMate/")
+        add("Downloads/")
+        add("Downloads")
+        add("Download/")
+        add("Download")
+      } else {
+        // Legacy/custom non-Downloads locations keep the media-collection fallbacks.
+        add(if (audioOnly) "Music/ClipMate" else "Movies/ClipMate")
+        add(if (audioOnly) "Music/ClipMate/" else "Movies/ClipMate/")
+        add(if (audioOnly) "Music/" else "Movies/")
+        add(if (audioOnly) "Music" else "Movies")
+      }
+    }
 
     var lastFailure: Throwable? = null
     var uri: Uri? = null

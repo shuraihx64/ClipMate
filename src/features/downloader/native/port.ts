@@ -25,7 +25,7 @@ export interface StartRequest {
   audioFormatId: string | null;
   container: 'mp4' | 'mkv' | 'm4a';
   audioFormat?: 'm4a' | 'mp3' | 'opus';
-  /** Relative MediaStore base folder, e.g. Downloads/ClipMate (native splits Video/Audio). */
+  /** Relative MediaStore base folder, e.g. Download/ClipMate (native splits Video/Audio). */
   downloadLocation?: string;
   /** Used for the temporary file name only; sanitised natively. */
   title: string;
@@ -57,6 +57,12 @@ export interface NativeJobSnapshot {
   status: JobStatus;
 }
 
+/**
+ * Which result icon a notification shows. Mirrors the drawables in
+ * `android/app/src/main/res/drawable/notification_*.xml`: tick, cross, exclamation.
+ */
+export type NotificationKind = 'success' | 'error' | 'warning';
+
 export interface DownloaderPort {
   probe(): Promise<EngineInfo>;
   extract(url: string): Promise<ExtractedVideo>;
@@ -67,7 +73,7 @@ export interface DownloaderPort {
   getJob(jobId: string): Promise<NativeJobSnapshot | null>;
   /** Deletes through MediaStore. Resolves `false` if the URI no longer exists. */
   deleteVideo(fileUri: string): Promise<boolean>;
-  notifyResult?(title: string, body: string, success: boolean): Promise<void>;
+  notifyResult?(title: string, body: string, kind: NotificationKind): Promise<void>;
   subscribe(listener: (event: PortEvent) => void): () => void;
 }
 

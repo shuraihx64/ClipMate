@@ -41,7 +41,7 @@ export interface SettingsState {
 
 export const DEFAULT_CEILING = 720;
 export const DEFAULT_CONTAINER: 'mp4' | 'mkv' = 'mp4';
-export const DEFAULT_DOWNLOAD_LOCATION = 'Downloads/ClipMate';
+export const DEFAULT_DOWNLOAD_LOCATION = 'Download/ClipMate';
 
 export function normalizeDownloadLocation(location: string | null | undefined): string {
   const value = (location ?? '').trim();
@@ -92,8 +92,8 @@ export const useSettingsStore = create<SettingsState>((set) => ({
   includeChapters: true,
   embedMetadata: true,
   embedThumbnail: true,
-  maxConcurrentDownloads: 1,
-  downloadLocation: 'Downloads/ClipMate',
+  maxConcurrentDownloads: 3,
+  downloadLocation: 'Download/ClipMate',
   hydrated: false,
 
   applySettings: (settings) =>

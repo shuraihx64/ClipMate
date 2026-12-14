@@ -76,6 +76,19 @@ cd android
 ./gradlew clean
 ```
 
+Release builds are **`arm64-v8a` only** (ADR-007). `:app:assembleRelease` already filters the APK to
+that ABI, but pass the two properties as well so Chaquopy does not build an interpreter the artifact
+never contains:
+
+```bash
+./gradlew :app:assembleRelease -PclipmateAbis=arm64-v8a -PreactNativeArchitectures=arm64-v8a
+```
+
+Debug builds still contain every ABI (`reactNativeArchitectures` in `gradle.properties`), so an
+x86_64 emulator keeps working. To produce an x86_64 release APK for emulator testing, build with
+`-PclipmateAbis=x86_64 -PreactNativeArchitectures=x86_64`; FFmpeg is unavailable on that ABI, which
+the app surfaces as `MERGE_UNAVAILABLE`.
+
 Local release builds need signing config (§5). Without it, Gradle produces an unsigned APK that will
 not install.
 

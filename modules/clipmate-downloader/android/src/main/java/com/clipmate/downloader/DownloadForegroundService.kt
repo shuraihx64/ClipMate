@@ -8,6 +8,7 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.graphics.Color
 import android.os.IBinder
 import java.util.Locale
 import java.util.concurrent.atomic.AtomicBoolean
@@ -100,7 +101,7 @@ internal class DownloadForegroundService : Service() {
       }
     }
 
-    fun notifyResult(context: Context, title: String, body: String, success: Boolean) {
+    fun notifyResult(context: Context, title: String, body: String, kind: String) {
       val manager = context.getSystemService(NotificationManager::class.java) ?: return
       val channelId = "download-results-native"
       if (manager.getNotificationChannel(channelId) == null) {
@@ -109,17 +110,18 @@ internal class DownloadForegroundService : Service() {
           "Download results",
           NotificationManager.IMPORTANCE_DEFAULT,
         ).apply {
-          description = "Completed or failed downloads"
+          description = "Completed, cancelled or failed downloads"
         }
         manager.createNotificationChannel(channel)
       }
-      val iconName = if (success) "notification_success" else "notification_error"
+      val iconName = NotificationIcons.forResult(kind)
       val smallIcon = context.resources.getIdentifier(iconName, "drawable", context.packageName)
         .takeIf { it != 0 }
         ?: context.resources.getIdentifier("notification_logo", "drawable", context.packageName).takeIf { it != 0 }
         ?: context.applicationInfo.icon
       val notification = Notification.Builder(context, channelId)
         .setSmallIcon(smallIcon)
+        .setColor(Color.parseColor("#F97316"))
         .setContentTitle(title)
         .setContentText(body)
         .setAutoCancel(true)
@@ -222,17 +224,14 @@ internal class DownloadForegroundService : Service() {
         progress != null -> "Downloading $progress%"
         else -> "Downloading..."
       }
-      val iconName = when (status) {
-        "completed", "success" -> "notification_success"
-        "failed", "error", "cancelled" -> "notification_error"
-        else -> "notification_logo"
-      }
+      val iconName = NotificationIcons.forStatus(status)
       val smallIcon = context.resources.getIdentifier(iconName, "drawable", context.packageName)
         .takeIf { it != 0 }
         ?: context.resources.getIdentifier("notification_logo", "drawable", context.packageName).takeIf { it != 0 }
         ?: context.applicationInfo.icon
       val builder = Notification.Builder(context, CHANNEL_ID)
         .setSmallIcon(smallIcon)
+        .setColor(Color.parseColor("#F97316"))
         .setContentTitle(title.ifBlank { "ClipMate" })
         .setContentText(statusText)
         .setOngoing(true)

@@ -1,17 +1,16 @@
 import '@/global.css';
 
-import {
-  Inter_400Regular,
-  Inter_500Medium,
-  Inter_600SemiBold,
-  Inter_700Bold,
-  useFonts,
-} from '@expo-google-fonts/inter';
+import { Inter_400Regular } from '@expo-google-fonts/inter/400Regular';
+import { Inter_500Medium } from '@expo-google-fonts/inter/500Medium';
+import { Inter_600SemiBold } from '@expo-google-fonts/inter/600SemiBold';
+import { Inter_700Bold } from '@expo-google-fonts/inter/700Bold';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider as NavigationThemeProvider } from 'expo-router';
+import { useFonts } from 'expo-font';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Image, Text as RNText, View } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { MD3DarkTheme, MD3LightTheme, PaperProvider } from 'react-native-paper';
 
 import { Text } from '@/components/ui/text';
@@ -97,6 +96,7 @@ export default function RootLayout() {
 
   return (
     <ThemeProvider>
+      <GestureHandlerRootView style={{ flex: 1 }}>
       <PaperProvider theme={paperTheme}>
         <NavigationThemeProvider value={navTheme}>
           <StatusBar style={isDark ? 'light' : 'dark'} />
@@ -155,6 +155,7 @@ export default function RootLayout() {
           ) : null}
         </NavigationThemeProvider>
       </PaperProvider>
+      </GestureHandlerRootView>
     </ThemeProvider>
   );
 }

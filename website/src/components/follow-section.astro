@@ -1,22 +1,90 @@
 ﻿---
 const repo = 'https://github.com/shuraihx64/ClipMate';
+const releases = `${repo}/releases`;
+const issues = `${repo}/issues`;
 ---
 
 <section class="relative z-10 border-t border-line">
-  <div class="container-page py-14 sm:py-16">
-    <div class="flex flex-col gap-6 rounded-card border border-line bg-surface p-6 sm:flex-row sm:items-center sm:justify-between sm:p-8">
+  <div class="container-page py-20 sm:py-28">
+    <div class="grid gap-10 lg:grid-cols-[0.9fr_1.1fr] lg:items-end">
       <div>
-        <h2 class="text-xl font-semibold tracking-[-0.02em]">Follow the first build.</h2>
-        <p class="mt-2 max-w-xl text-sm leading-relaxed text-muted">
-          The release notes, open issues and device-testing status live in the repository.
+        <p class="eyebrow">Project status</p>
+        <h2 class="section-title mt-4">Follow the first build.</h2>
+        <p class="mt-5 max-w-xl text-[15px] leading-relaxed text-muted">
+          ClipMate is being built in the open. Release notes, device-testing progress, and open issues
+          all live in the GitHub repository.
         </p>
       </div>
-      <a class="btn-secondary w-full max-w-full min-w-0 sm:w-auto sm:shrink-0" href={repo} target="_blank" rel="noopener noreferrer">
-        <svg class="shrink-0" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-          <path d="M12 2C6.48 2 2 6.58 2 12.23c0 4.52 2.87 8.35 6.84 9.7.5.1.68-.22.68-.49 0-.24-.01-1.04-.01-1.89-2.78.61-3.37-1.21-3.37-1.21-.45-1.18-1.11-1.49-1.11-1.49-.91-.64.07-.63.07-.63 1 .07 1.53 1.06 1.53 1.06.9 1.57 2.36 1.12 2.94.86.09-.67.35-1.12.64-1.38-2.22-.26-4.56-1.14-4.56-5.06 0-1.12.39-2.03 1.03-2.75-.1-.26-.45-1.31.1-2.73 0 0 .84-.27 2.75 1.05A9.36 9.36 0 0 1 12 6.95c.85 0 1.71.12 2.51.35 1.91-1.32 2.75-1.05 2.75-1.05.55 1.42.2 2.47.1 2.73.64.72 1.03 1.63 1.03 2.75 0 3.93-2.34 4.8-4.57 5.05.36.32.68.94.68 1.9 0 1.37-.01 2.47-.01 2.81 0 .27.18.59.69.49A10.02 10.02 0 0 0 22 12.23C22 6.58 17.52 2 12 2Z"></path>
-        </svg>
-        <span class="truncate">github.com/shuraihx64/ClipMate</span>
-        <svg class="shrink-0" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"></path></svg>
+
+    </div>
+
+    <div class="mt-12 grid gap-4 md:grid-cols-3">
+      <a
+        class="card-surface group flex min-h-[160px] flex-col p-6 transition-colors hover:bg-surface-alt"
+        href={repo}
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        <div class="flex items-start justify-between gap-4">
+          <div class="flex items-center gap-3">
+            <span class="icon-tile">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M12 2C6.48 2 2 6.58 2 12.23c0 4.52 2.87 8.35 6.84 9.7.5.1.68-.22.68-.49 0-.24-.01-1.04-.01-1.89-2.78.61-3.37-1.21-3.37-1.21-.45-1.18-1.11-1.49-1.11-1.49-.91-.64.07-.63.07-.63 1 .07 1.53 1.06 1.53 1.06.9 1.57 2.36 1.12 2.94.86.09-.67.35-1.12.64-1.38-2.22-.26-4.56-1.14-4.56-5.06 0-1.12.39-2.03 1.03-2.75-.1-.26-.45-1.31.1-2.73 0 0 .84-.27 2.75 1.05A9.36 9.36 0 0 1 12 6.95c.85 0 1.71.12 2.51.35 1.91-1.32 2.75-1.05 2.75-1.05.55 1.42.2 2.47.1 2.73.64.72 1.03 1.63 1.03 2.75 0 3.93-2.34 4.8-4.57 5.05.36.32.68.94.68 1.9 0 1.37-.01 2.47-.01 2.81 0 .27.18.59.69.49A10.02 10.02 0 0 0 22 12.23C22 6.58 17.52 2 12 2Z"></path>
+              </svg>
+            </span>
+            <h3 class="text-base font-semibold">Repository</h3>
+          </div>
+          <svg class="mt-1 text-muted transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M7 17 17 7M9 7h8v8"></path>
+          </svg>
+        </div>
+        <p class="mt-5 text-sm leading-relaxed text-muted">Source code, docs, and the full project history.</p>
+      </a>
+
+      <a
+        class="card-surface group flex min-h-[160px] flex-col p-6 transition-colors hover:bg-surface-alt"
+        href={releases}
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        <div class="flex items-start justify-between gap-4">
+          <div class="flex items-center gap-3">
+            <span class="icon-tile">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M20.59 13.41 11 3.83a2 2 0 0 0-1.41-.59H5a2 2 0 0 0-2 2v4.59c0 .53.21 1.04.59 1.41l9.58 9.59a2 2 0 0 0 2.83 0l4.59-4.59a2 2 0 0 0 0-2.83Z"></path>
+                <circle cx="7.5" cy="7.5" r="1" fill="currentColor" stroke="none"></circle>
+              </svg>
+            </span>
+            <h3 class="text-base font-semibold">Releases</h3>
+          </div>
+          <svg class="mt-1 text-muted transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M7 17 17 7M9 7h8v8"></path>
+          </svg>
+        </div>
+        <p class="mt-5 text-sm leading-relaxed text-muted">APK builds and release notes when they’re published.</p>
+      </a>
+
+      <a
+        class="card-surface group flex min-h-[160px] flex-col p-6 transition-colors hover:bg-surface-alt"
+        href={issues}
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        <div class="flex items-start justify-between gap-4">
+          <div class="flex items-center gap-3">
+            <span class="icon-tile">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="9"></circle>
+                <circle cx="12" cy="12" r="2.5" fill="currentColor" stroke="none"></circle>
+              </svg>
+            </span>
+            <h3 class="text-base font-semibold">Issues</h3>
+          </div>
+          <svg class="mt-1 text-muted transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M7 17 17 7M9 7h8v8"></path>
+          </svg>
+        </div>
+        <p class="mt-5 text-sm leading-relaxed text-muted">Bug reports, device-test feedback, and open questions.</p>
       </a>
     </div>
   </div>

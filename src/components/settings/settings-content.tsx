@@ -18,6 +18,7 @@ import {
   FileVideo,
   FolderOpen,
   HardDrive,
+  Heart,
   Image as ImageIcon,
   Info,
   Layers,
@@ -38,7 +39,7 @@ import {
   X,
 } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { Button as PaperButton, Dialog, Portal } from 'react-native-paper';
 import { Switch } from '@/components/ui/switch';
 import { ProgressBar } from '@/components/ui/progress-bar';
@@ -50,7 +51,7 @@ import { Text } from '@/components/ui/text';
 import { useLibraryTotals } from '@/features/saved/use-library-totals';
 import { useSettingsActions } from '@/features/settings/use-settings-actions';
 import { useEngineStatus } from '@/hooks/use-engine-status';
-import { checkAppUpdate, checkYtdlpUpdate } from '@/features/settings/update-check';
+import { checkAppUpdate } from '@/features/settings/update-check';
 import type { ThemeMode } from '@/lib/theme/tokens';
 import { useResolvedTheme } from '@/lib/theme/use-resolved-theme';
 import { formatBytes } from '@/lib/utils/format';
@@ -108,7 +109,7 @@ const CONCURRENCY_PICKER_OPTIONS: readonly PickerOption<1 | 2 | 3>[] = [
 type ConfirmState = { title: string; message: string; confirmLabel: string; onConfirm: () => void; destructive?: boolean; hideCancel?: boolean } | null;
 
 type UpdateModalState = {
-  kind: 'app' | 'ytdlp';
+  kind: 'app';
   phase: 'checking' | 'available' | 'up-to-date' | 'error';
   progress: number;
   title: string;
@@ -134,6 +135,30 @@ export function SettingsContent(): React.ReactElement {
   const embedThumbnail = useSettingsStore((state) => state.embedThumbnail);
   const maxConcurrentDownloads = useSettingsStore((state) => state.maxConcurrentDownloads);
   const downloadLocation = useSettingsStore((state) => state.downloadLocation);
+  const normalizedDownloadLocation = (downloadLocation || '').trim().replace(/\\/g, '/').replace(/^\/+|\/+$/g, '');
+  const isDefaultDownloadBase =
+    !normalizedDownloadLocation ||
+    normalizedDownloadLocation.toLowerCase() === 'download/clipmate' ||
+    normalizedDownloadLocation.toLowerCase() === 'downloads/clipmate' ||
+    normalizedDownloadLocation.toLowerCase() === 'movies/clipmate';
+  const videoSavePath = isDefaultDownloadBase
+    ? 'Download/ClipMate/Video'
+    : normalizedDownloadLocation.toLowerCase().endsWith('/audio')
+      ? normalizedDownloadLocation.slice(0, -'/audio'.length) + '/Video'
+      : normalizedDownloadLocation.toLowerCase().endsWith('/video')
+        ? normalizedDownloadLocation
+        : normalizedDownloadLocation.toLowerCase().endsWith('/clipmate')
+          ? `${normalizedDownloadLocation}/Video`
+          : normalizedDownloadLocation;
+  const audioSavePath = isDefaultDownloadBase
+    ? 'Download/ClipMate/Audio'
+    : normalizedDownloadLocation.toLowerCase().endsWith('/video')
+      ? normalizedDownloadLocation.slice(0, -'/video'.length) + '/Audio'
+      : normalizedDownloadLocation.toLowerCase().endsWith('/audio')
+        ? normalizedDownloadLocation
+        : normalizedDownloadLocation.toLowerCase().endsWith('/clipmate')
+          ? `${normalizedDownloadLocation}/Audio`
+          : normalizedDownloadLocation;
   const actions = useSettingsActions();
   const totals = useLibraryTotals();
   const engine = useEngineStatus();
@@ -141,7 +166,6 @@ export function SettingsContent(): React.ReactElement {
   const [confirmDialog, setConfirmDialog] = useState<ConfirmState>(null);
   useEffect(() => { if (confirm) setConfirmDialog(confirm); }, [confirm]);
   const [checkingAppUpdate, setCheckingAppUpdate] = useState(false);
-  const [checkingYtdlpUpdate, setCheckingYtdlpUpdate] = useState(false);
   const [updateModal, setUpdateModal] = useState<UpdateModalState>(null);
   const [updateModalContent, setUpdateModalContent] = useState<UpdateModalState>(null);
   useEffect(() => { if (updateModal) setUpdateModalContent(updateModal); }, [updateModal]);
@@ -150,7 +174,7 @@ export function SettingsContent(): React.ReactElement {
   const version = Constants.expoConfig?.version ?? '0.1.0';
   const engineLabel =
     engine.status === 'ready' && engine.info
-      ? `yt-dlp `
+      ? 'Ready'
       : engine.status === 'checking'
         ? 'Checking...'
         : engine.reason === 'start-failed'
@@ -327,10 +351,9 @@ export function SettingsContent(): React.ReactElement {
 
         <Section label="Storage">
           <Card flush>
-            <SettingRow
-              icon={<FolderOpen size={18} color={palette.fgMuted} />}
-              title="Save location"
-              description="Videos save here; audio saves to Music"
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Save location"
               onPress={() => {
                 void (async () => {
                   try {
@@ -350,8 +373,20 @@ export function SettingsContent(): React.ReactElement {
                     const uri: string = perm.directoryUri ?? '';
                     const decoded = decodeURIComponent(uri);
                     const match = decoded.match(/tree\/(.+)$/);
-                    const picked = match?.[1] ? match[1].replace(/^primary:/, '').replace(/:/g, '/') : uri;
-                    await actions.setDownloadLocation(picked || 'Downloads/ClipMate');
+                    const picked = (match?.[1] ? match[1].replace(/^primary:/, '').replace(/:/g, '/') : uri)
+                      .trim()
+                      .replace(/\\/g, '/')
+                      .replace(/\/+$/, '');
+                    let base = picked || 'Download/ClipMate';
+                    const lower = base.toLowerCase();
+                    if (lower.endsWith('/clipmate/video') || lower.endsWith('/clipmate/audio')) {
+                      base = base.replace(/\/(video|audio)$/i, '');
+                    } else if (lower === 'download/clipmate' || lower === 'downloads/clipmate') {
+                      base = 'Download/ClipMate';
+                    } else if (!lower.endsWith('/clipmate')) {
+                      base = `${base}/ClipMate`;
+                    }
+                    await actions.setDownloadLocation(base);
                   } catch {
                     setConfirm({
                       title: 'Could not change save location',
@@ -363,15 +398,27 @@ export function SettingsContent(): React.ReactElement {
                   }
                 })();
               }}
-              accessory={
-                <View className="flex-row items-center gap-1.5">
-                  <Text variant="caption" tone="muted" numberOfLines={1}>
-                    {downloadLocation}
-                  </Text>
-                  <ChevronRight size={18} color={palette.fgMuted} />
+              className="active:bg-surface-alt"
+            >
+              <View className="flex-row items-start gap-3 px-4 py-3.5">
+                <View className="mt-0.5 items-center justify-center">
+                  <FolderOpen size={18} color={palette.fgMuted} />
                 </View>
-              }
-            />
+                <View className="flex-1 gap-1">
+                  <View className="flex-row items-center justify-between gap-2">
+                    <Text variant="body" className="font-medium">Save location</Text>
+                    <View className="flex-row items-center gap-1.5 shrink">
+                      <Text variant="caption" tone="muted" numberOfLines={1}>{downloadLocation}</Text>
+                      <ChevronRight size={18} color={palette.fgMuted} />
+                    </View>
+                  </View>
+                  <View className="mt-1 gap-0.5 rounded-md bg-surface-alt px-2 py-1.5">
+                    <Text variant="caption" tone="muted" numberOfLines={1}>{`Video: ${videoSavePath}`}</Text>
+                    <Text variant="caption" tone="muted" numberOfLines={1}>{`Audio: ${audioSavePath}`}</Text>
+                  </View>
+                </View>
+              </View>
+            </Pressable>
             <SettingRow
               divider
               icon={<Eraser size={18} color={palette.fgMuted} />}
@@ -391,7 +438,7 @@ export function SettingsContent(): React.ReactElement {
               divider
               icon={<Trash2 size={18} color={palette.fgMuted} />}
               title="Clear saved history"
-              description="Remove entries from Saved; video files stay in your gallery"
+              description="Remove entries from Saved. Video files stay in your gallery"
               onPress={() =>
                 setConfirm({
                   title: 'Clear saved history?',
@@ -430,7 +477,7 @@ export function SettingsContent(): React.ReactElement {
                       setUpdateModal({ kind: 'app', phase: 'up-to-date', progress: 1, title: 'App is up to date', message: "You're on the latest available version.", versionLabel: `Current: ${info.currentVersion}`, url: info.url });
                       return;
                     }
-                    setUpdateModal({ kind: 'app', phase: 'available', progress: 1, title: 'App update available', message: 'A newer version is available. Open the release page to download the update.', versionLabel: `Current: ${info.currentVersion}  ?  Latest: ${info.latestVersion}`, url: info.url });
+                    setUpdateModal({ kind: 'app', phase: 'available', progress: 1, title: 'App update available', message: 'A newer version is available. Open the release page to download the update.', versionLabel: `Current: ${info.currentVersion}  ·  Latest: ${info.latestVersion}`, url: info.url });
                   } catch {
                     setUpdateModal({ kind: 'app', phase: 'error', progress: 1, title: 'Could not check for updates', message: 'Check your connection and try again.' });
                   } finally {
@@ -449,38 +496,6 @@ export function SettingsContent(): React.ReactElement {
             />
             <SettingRow
               divider
-              icon={<RefreshCw size={18} color={palette.fgMuted} />}
-              title="Check for yt-dlp update"
-              description={checkingYtdlpUpdate ? 'Checking for yt-dlp updates...' : 'See if a newer yt-dlp version is available'}
-              onPress={() => {
-                if (checkingYtdlpUpdate) return;
-                const current = engine.info?.ytdlpVersion;
-                if (!current) {
-                  setUpdateModal({ kind: 'ytdlp', phase: 'error', progress: 1, title: 'Engine not available', message: 'The download engine is not ready in this build.' });
-                  return;
-                }
-                setCheckingYtdlpUpdate(true);
-                setUpdateModal({ kind: 'ytdlp', phase: 'checking', progress: 0.15, title: 'Checking for yt-dlp update', message: 'Contacting PyPI...', versionLabel: `Installed: ${current}` });
-                void (async () => {
-                  try {
-                    setUpdateModal((m) => m?.kind === 'ytdlp' ? { ...m, progress: 0.6, message: 'Comparing versions...' } : m);
-                    const info = await checkYtdlpUpdate(current);
-                    if (!info.updateAvailable) {
-                      setUpdateModal({ kind: 'ytdlp', phase: 'up-to-date', progress: 1, title: 'yt-dlp is up to date', message: 'The bundled yt-dlp version is current.', versionLabel: `Installed: ${info.currentVersion}`, url: info.url });
-                      return;
-                    }
-                    setUpdateModal({ kind: 'ytdlp', phase: 'available', progress: 1, title: 'yt-dlp update available', message: 'A newer yt-dlp version is available. In-app yt-dlp updates are not installed automatically in this build; open the release page for details.', versionLabel: `Installed: ${info.currentVersion}  ?  Latest: ${info.latestVersion}`, url: info.url });
-                  } catch {
-                    setUpdateModal({ kind: 'ytdlp', phase: 'error', progress: 1, title: 'Could not check yt-dlp updates', message: 'Check your connection and try again.' });
-                  } finally {
-                    setCheckingYtdlpUpdate(false);
-                  }
-                })();
-              }}
-              accessory={<ChevronRight size={18} color={palette.fgMuted} />}
-            />
-            <SettingRow
-              divider
               icon={<ScrollText size={18} color={palette.fgMuted} />}
               title="Licences"
               description="Open source libraries and notices"
@@ -489,13 +504,19 @@ export function SettingsContent(): React.ReactElement {
             />
           </Card>
         </Section>
+
+        <View className="flex-row items-center justify-center gap-1.5 pb-2 pt-3">
+          <Text variant="caption" tone="muted">Made with</Text>
+          <Heart size={13} color={palette.danger} fill={palette.danger} />
+          <Text variant="caption" tone="muted">from Sri Lanka</Text>
+        </View>
       </View>
       </ScrollView>
 
       <Portal>
         <Dialog visible={!!updateModal} onDismiss={() => { if (updateModal?.phase !== 'checking') setUpdateModal(null); }}>
           <Dialog.Title>{modal?.title ?? ''}</Dialog.Title>
-          <Dialog.Content>
+          <Dialog.Content style={{ paddingHorizontal: 20, paddingBottom: 8 }}>
             <View className="gap-3">
               <View className="flex-row items-center gap-3">
                 <View className="h-10 w-10 items-center justify-center rounded-control bg-bg">
@@ -529,7 +550,7 @@ export function SettingsContent(): React.ReactElement {
               </View>
             </View>
           </Dialog.Content>
-          <Dialog.Actions>
+          <Dialog.Actions style={{ paddingLeft: 20, paddingRight: 24, paddingBottom: 24, paddingTop: 16, gap: 12 }}>
             {modal && modal.phase !== 'checking' ? (
               <PaperButton style={{ borderRadius: 999 }} buttonColor={palette.surfaceAlt} contentStyle={{ paddingHorizontal: 8 }} icon={({ size, color }) => <X size={size} color={color} />} textColor={palette.fg} onPress={() => setUpdateModal(null)}>Close</PaperButton>
             ) : null}
@@ -556,10 +577,10 @@ export function SettingsContent(): React.ReactElement {
       <Portal>
         <Dialog visible={!!confirm} onDismiss={() => setConfirm(null)}>
           <Dialog.Title>{confirmDialog?.title ?? ''}</Dialog.Title>
-          <Dialog.Content>
+          <Dialog.Content style={{ paddingHorizontal: 20, paddingBottom: 8 }}>
             <Text variant="body" tone="muted">{confirmDialog?.message ?? ''}</Text>
           </Dialog.Content>
-          <Dialog.Actions>
+          <Dialog.Actions style={{ paddingLeft: 20, paddingRight: 24, paddingBottom: 24, paddingTop: 16, gap: 12 }}>
             {!confirmDialog?.hideCancel ? (
               <PaperButton style={{ borderRadius: 999 }} buttonColor={palette.surfaceAlt} contentStyle={{ paddingHorizontal: 8 }} icon={({ size, color }) => <X size={size} color={color} />} textColor={palette.fg} onPress={() => setConfirm(null)}>
                 Cancel

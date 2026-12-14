@@ -1,7 +1,8 @@
 ﻿import * as Clipboard from 'expo-clipboard';
 import { useCallback, useState } from 'react';
 
-import { openVideo, shareVideo } from '@/features/saved/media-actions';
+import { isAudioJob } from '@/features/downloader/job';
+import { isMediaMissing, missingMediaMessage, openVideo, shareVideo } from '@/features/saved/media-actions';
 import { useSavedVideos } from '@/features/saved/use-saved-videos';
 import type { DownloadJob } from '@/types/download';
 
@@ -10,6 +11,9 @@ export type ConfirmDialogState = {
   message: string;
   confirmLabel: string;
   destructive?: boolean;
+  hideCancel?: boolean;
+  secondaryLabel?: string;
+  onSecondary?: () => void;
   onConfirm: () => void;
 } | null;
 
@@ -31,13 +35,38 @@ export function useSavedLibrary(): SavedLibrary {
   const [confirm, setConfirm] = useState<ConfirmDialogState>(null);
 
   const play = useCallback((job: DownloadJob): void => {
+    const mediaType = isAudioJob(job) ? 'Audio' : 'Video';
+    const showMissing = () => {
+      setConfirm({
+        title: `${mediaType} not found`,
+        message: missingMediaMessage(mediaType),
+        confirmLabel: 'OK',
+        hideCancel: true,
+        secondaryLabel: 'Remove from list',
+        onSecondary: () => { void library.removeFromHistory(job.id).catch(() => undefined); },
+        onConfirm: () => undefined,
+      });
+    };
     if (!job.fileUri) {
-      setError('This video is missing from your gallery.');
+      showMissing();
       return;
     }
-    void openVideo(job.fileUri, job.fileExtension).catch(() => {
-      setError('No app on this device can play that video.');
-    });
+    void (async () => {
+      if (await isMediaMissing(job.fileUri!)) {
+        showMissing();
+        return;
+      }
+      try {
+        await openVideo(job.fileUri!, job.fileExtension);
+      } catch {
+        // If the file was deleted, the open intent can fail; show a clear message.
+        if (await isMediaMissing(job.fileUri!)) {
+          showMissing();
+          return;
+        }
+        setError(`No app on this device can play this ${mediaType.toLowerCase()}.`);
+      }
+    })();
   }, []);
 
   const share = useCallback((job: DownloadJob): void => {

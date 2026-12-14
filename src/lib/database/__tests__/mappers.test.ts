@@ -114,7 +114,7 @@ describe('mapSettingsRow', () => {
       embed_thumbnail: 1,
       wifi_only: 1,
       max_concurrent_downloads: 9,
-      download_location: 'Downloads/ClipMate',
+      download_location: 'Download/ClipMate',
       created_at: 1,
       updated_at: 2,
     });

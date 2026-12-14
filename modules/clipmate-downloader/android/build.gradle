@@ -24,14 +24,22 @@ apply plugin: 'com.chaquo.python'
 group = 'com.clipmate.downloader'
 version = '0.1.0'
 
+/**
+ * Chaquopy builds the interpreter and the per-ABI stdlib for whichever ABIs are listed
+ * here, and those files land in `assets/` where they are not filtered by the app's own
+ * `ndk.abiFilters`. Release builds pass `-PclipmateAbis=arm64-v8a` (ADR-007) so an
+ * arm64-only APK does not also carry a dead x86_64 interpreter and stdlib.
+ */
+def clipmateAbis = (findProperty('clipmateAbis') ?: 'arm64-v8a,x86_64').split(',').collect { it.trim() }
+
 android {
   namespace 'com.clipmate.downloader'
 
   defaultConfig {
     // Chaquopy ships a prebuilt interpreter per ABI. 3.14 is 64-bit only, which
-    // matches the two ABIs the app targets (ADR-007).
+    // matches the ABIs the app targets (ADR-007).
     ndk {
-      abiFilters 'arm64-v8a', 'x86_64'
+      abiFilters.addAll(clipmateAbis)
     }
   }
 }

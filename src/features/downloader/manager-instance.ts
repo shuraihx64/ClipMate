@@ -51,8 +51,6 @@ export function getDownloadManager(): DownloadManager {
       const store = useDownloadStore.getState();
       if (job.status === 'completed' || job.status === 'failed' || job.status === 'cancelled') {
         store.forget(job.id);
-      }
-      if (job.status === 'completed' || job.status === 'failed') {
         void notifyDownloadFinished(job);
       }
       scheduleRevision();

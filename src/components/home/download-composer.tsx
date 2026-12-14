@@ -1,8 +1,8 @@
 import * as Clipboard from 'expo-clipboard';
 import { Check, Download, Music2, Video, X } from 'lucide-react-native';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Modal, Pressable, View } from 'react-native';
-import Animated, { FadeIn, SlideInDown } from 'react-native-reanimated';
+import Animated, { Easing, FadeIn, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
 import { Button, IconButton } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -173,6 +173,16 @@ export function DownloadComposer() {
   const [message, setMessage] = useState<string | null>(null);
   const [tone, setTone] = useState<'muted' | 'error'>('muted');
   const [pickerOpen, setPickerOpen] = useState(false);
+  const sheetY = useSharedValue(400);
+  const sheetStyle = useAnimatedStyle(() => ({ transform: [{ translateY: sheetY.value }] }));
+  useEffect(() => {
+    if (pickerOpen) {
+      sheetY.value = 400;
+      sheetY.value = withTiming(0, { duration: 260, easing: Easing.out(Easing.cubic) });
+    } else {
+      sheetY.value = 400;
+    }
+  }, [pickerOpen, sheetY]);
   const [options, setOptions] = useState<QualityOption[]>([]);
   const [selectedFormatId, setSelectedFormatId] = useState<string | null>(null);
   const [pendingUrl, setPendingUrl] = useState<string | null>(null);
@@ -375,7 +385,7 @@ export function DownloadComposer() {
             />
           </Animated.View>
           <Animated.View
-            entering={SlideInDown.duration(220)}
+            style={sheetStyle}
             className="rounded-t-card border-t border-line bg-surface px-5 pb-8 pt-4"
           >
             <Pressable onPress={(event) => event.stopPropagation()}>

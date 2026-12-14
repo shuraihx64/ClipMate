@@ -5,6 +5,7 @@ import type {
   DownloaderPort,
   EngineInfo,
   NativeJobSnapshot,
+  NotificationKind,
   PortEvent,
   StartRequest,
 } from '@/features/downloader/native/port';
@@ -27,7 +28,13 @@ import {
  * a download is happening.
  */
 
-export type { EngineInfo, NativeJobSnapshot, PortEvent, StartRequest } from '@/features/downloader/native/port';
+export type {
+  EngineInfo,
+  NativeJobSnapshot,
+  NotificationKind,
+  PortEvent,
+  StartRequest,
+} from '@/features/downloader/native/port';
 export { mapNativeError } from '@/features/downloader/native/errors';
 
 interface NativeDownloaderModule {
@@ -38,7 +45,7 @@ interface NativeDownloaderModule {
   pause?(jobId: string): Promise<void>;
   getJob(jobId: string): Promise<unknown>;
   deleteVideo(fileUri: string): Promise<unknown>;
-  notifyResult?(title: string, body: string, success: boolean): Promise<void>;
+  notifyResult?(title: string, body: string, kind: NotificationKind): Promise<void>;
   consumeSharedUrl(): Promise<string | null>;
   addListener(eventName: 'onProgress', listener: (event: unknown) => void): { remove(): void };
   addListener(eventName: 'onFinished', listener: (event: unknown) => void): { remove(): void };
@@ -76,8 +83,8 @@ function createNativePort(module: NativeDownloaderModule): DownloaderPort {
     async deleteVideo(fileUri: string): Promise<boolean> {
       return deletedSchema.parse(await module.deleteVideo(fileUri)).deleted;
     },
-    async notifyResult(title: string, body: string, success: boolean): Promise<void> {
-      if (module.notifyResult) await module.notifyResult(title, body, success);
+    async notifyResult(title: string, body: string, kind: NotificationKind): Promise<void> {
+      if (module.notifyResult) await module.notifyResult(title, body, kind);
     },
     subscribe(listener: (event: PortEvent) => void): () => void {
       const progress = module.addListener('onProgress', (event: unknown) => {
