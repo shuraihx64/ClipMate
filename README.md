@@ -39,9 +39,9 @@
 
 ## 🌐 Website
 
-- 🔗 **Live site:** [shuraihx64.github.io/ClipMate](https://shuraihx64.github.io/ClipMate/)
-
----
+<p align="center">
+  🌐 <a href="https://shuraihx64.github.io/ClipMate/"><strong>shuraihx64.github.io/ClipMate</strong></a>
+</p>
 
 ## ⬇️ Download
 
