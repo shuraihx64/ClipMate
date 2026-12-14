@@ -177,18 +177,21 @@ cost. Users are never silently routed off-device.
 
 ---
 
-## ADR-010 — Licence not yet selected
+## ADR-010 - Project licence
 
-**Status:** Open
+**Status:** Accepted
 
 **Context.** The README references open-source licences; the About screen must show them. The
 project owner has not chosen a licence for the application code.
 
-**Decision.** Pending. Third-party components already carry their own licences (PSF, MIT, LGPL,
-Unlicense) and are listed in `docs/ANDROID_INTEGRATION.md` §11 and will appear in-app.
+**Decision.** ClipMate is licensed under **GPL-3.0-or-later**. The full licence text is stored in
+`LICENSE` and referenced by `package.json`, `website/package.json`, and the README.
 
-**Consequences.** No `LICENSE` file is added until chosen. This does not block development, but a
-release should not ship without it.
+Third-party components keep their own licences (PSF, MIT, LGPL, Unlicense, ISC, etc.) and are listed
+in `docs/ANDROID_INTEGRATION.md` §11 and in-app under Settings > About > Licences.
+
+**Consequences.** Source distributions and modified releases must comply with GPL-3.0-or-later terms.
+Third-party notices remain required and must stay in sync with bundled dependencies.
 
 ---
 

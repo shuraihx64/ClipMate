@@ -1,5 +1,7 @@
 # Third-Party Notices
 
+ClipMate itself is licensed under **GPL-3.0-or-later** (see `../LICENSE`).
+
 ClipMate bundles the following open-source components:
 
 | Component | Version / Line | Licence | Notes |
