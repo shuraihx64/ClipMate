@@ -1,6 +1,6 @@
 # RULES.md
 
-Enforceable engineering rules for Grabber. `AGENTS.md` explains the project; this file is the
+Enforceable engineering rules for ClipMate. `AGENTS.md` explains the project; this file is the
 checklist a reviewer (human or agent) applies to every change.
 
 Language: **MUST** is a hard requirement, **SHOULD** is a default that needs a reason to break,
@@ -71,7 +71,7 @@ Language: **MUST** is a hard requirement, **SHOULD** is a default that needs a r
 
 ## 5. Native module boundaries
 
-1. All yt-dlp/Chaquopy/FFmpeg access MUST go through `modules/grabber-downloader`.
+1. All yt-dlp/Chaquopy/FFmpeg access MUST go through `modules/clipmate-downloader`.
 2. Only `src/features/downloader/native/**` MAY import the native module. Nothing else, and
    especially no screen, MAY import it.
 3. Every native return value and event payload MUST be parsed by a Zod schema in

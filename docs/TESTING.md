@@ -22,7 +22,7 @@ Everything else is secondary. Tests never hit the network; recorded fixtures and
 
 | Layer | Tool | What it proves |
 |---|---|---|
-| Pure logic | Jest (`jest-expo`) | URL parsing, canonicalisation, format selection, error mapping, formatters |
+| Pure logic | Jest (`jest-expo`) | URL parsing, canonicalisation, format selection, error mapping, formatters, job helpers, manager lifecycle with a fake port/store |
 | Components | `@testing-library/react-native` | render, states, action wiring, a11y labels |
 | Data | Jest + real SQLite (in-memory/temp file) | migrations, repositories, constraints, recovery |
 | Native | JUnit + AndroidX Test | interpreter boot, yt-dlp import, bridge serialisation, FFmpeg session, MediaStore publish |
@@ -56,6 +56,12 @@ Everything else is secondary. Tests never hit the network; recorded fixtures and
 ### Formatters
 - Byte sizes, durations, ETA, dates (locale-stable expectations).
 
+### Publishing paths (native, JVM)
+- Audio-only job → `MediaStore.Audio`, `audio/*` MIME, `RELATIVE_PATH` remapped from `Movies/...`
+  to `Music/...`; valid audio folders (`Music/...`, `Podcasts/...`) are preserved.
+- Audio-only WebM never claims `video/webm`; video mapping is unchanged.
+- Saved-screen MIME is derived from the MediaStore URI so audio rows open and share as audio.
+
 ## 4. Database tests
 
 - Fresh open applies all migrations; `user_version` equals latest.
@@ -74,7 +80,8 @@ Instrumented, on device:
 1. `probe()` returns non-empty python, yt-dlp and ffmpeg versions.
 2. Extraction against a recorded fixture path (offline) parses into the expected schema.
 3. Bridge serialisation: Python dict → JSON → Zod parse succeeds; malformed payload fails loudly.
-4. Cancellation flag stops a running download and removes temp output.
+4. Cancellation stops a running download and removes temp output; Pause keeps the `.part` files and
+   Resume continues from the same byte offset (verified for a single file and for split A/V).
 5. FFmpeg merge produces a playable file with both streams (fixture files).
 6. MediaStore publish returns a URI, size matches, MIME correct, `IS_PENDING` cleared.
 7. Worker restart after process death reconciles a job to `INTERRUPTED`, not `COMPLETED`.
@@ -105,8 +112,10 @@ platforms change without notice and would make CI flaky.
 | Quality | 360p and 1080p ceilings both honoured on real content |
 | Background | lock screen mid-download → still progressing; notification updates |
 | Notification | actions cancel and open the app |
-| Kill | force-stop mid-download → relaunch shows interrupted, retry works |
-| Storage | file exists in `Movies/Grabber/`, plays in system player, share works |
+| Pause/Resume | pause mid-download, wait, resume → progress continues from the paused byte count, not 0 |
+| Kill | force-stop mid-download → relaunch shows interrupted, Resume continues from the partial file |
+| Storage | video exists in `Movies/ClipMate/`, plays in system player, share works |
+| Audio | audio-only download (m4a and webm source) saves under `Music/ClipMate/`, plays and shares as audio |
 | Offline | start download with airplane mode → clear retryable error |
 | Themes | all four modes across all three tabs, including dialogs and sheets |
 | Scale | 200% font, small screen (≤ 5.5"), no clipping |

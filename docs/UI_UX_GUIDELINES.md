@@ -7,7 +7,7 @@ This document is the source of truth for anything visual. Code must read tokens,
 
 ## 1. Character
 
-Grabber is a utility that people use in a hurry: link in, video saved, leave. The interface should
+ClipMate is a utility that people use in a hurry: link in, video saved, leave. The interface should
 feel **calm, dense but breathable, and unmistakably Android** — Material 3 structure with one strong
 brand gesture (orange) rather than decoration everywhere.
 
@@ -25,7 +25,7 @@ Design principles, in priority order:
 
 | Element | Value |
 |---|---|
-| Name | Grabber (capital G, never "GRABBER" in body copy) |
+| Name | ClipMate (capital G, never "GRABBER" in body copy) |
 | Subtitle | Save videos your way. |
 | Accent | `#F97316` |
 | Accent pressed | `#EA580C` |
@@ -34,6 +34,14 @@ Design principles, in priority order:
 The accent is used for: primary buttons, active tab indicator and label, progress fill, selected
 settings state, links in About, and the notification small icon tint where the platform allows.
 It is **not** used for text on coloured backgrounds, borders of ordinary cards, or large fills.
+
+**Launch.** Android always draws a starting window before the first app frame, so the app ships an
+icon-free one: `backgroundColor` in `app.json` is the light background (`#F8FAFC`) and `dark` is the
+dark background (`#111111`), and the generated `splashscreen_logo` is fully transparent. A cold
+start therefore goes from the app background straight to Home with no logo flash. The branded
+in-app splash (icon, wordmark, footer) is not a timed splash — it renders only while database and
+settings hydration or font loading is still running, and only becomes visible if that takes longer
+than 1.2 s. Do not add a fixed delay to show it.
 
 ## 3. Colour tokens
 
@@ -153,7 +161,7 @@ Play / Share / Open with / Copy source URL / Details / Delete.
 Missing-file state: dimmed thumbnail, "File not found" label and a single **Remove** action — no
 broken play button.
 
-Deleting: confirm dialog names the video and states whether the file is removed from `Movies/Grabber`.
+Deleting: confirm dialog names the video and states whether the file is removed from `Movies/ClipMate`.
 
 ## 9. Screen blueprints
 

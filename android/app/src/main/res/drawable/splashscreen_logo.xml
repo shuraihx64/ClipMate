@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Android always draws a starting window before the first app frame, so it cannot
+  be removed. Keeping it icon-free turns it into a plain background that matches
+  the app's own background, which reads as an instant launch. The system falls back
+  to the launcher icon when no animated icon is declared, so this transparent
+  layer-list is declared explicitly instead of omitting the icon.
+-->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+  <item android:drawable="@android:color/transparent" />
+</layer-list>

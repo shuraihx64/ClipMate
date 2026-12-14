@@ -1,18 +1,18 @@
 # Product Specification
 
-**Product:** Grabber · **Platform:** Android · **Status:** Phase 1 (specification frozen, not built)
+**Product:** ClipMate · **Platform:** Android · **Status:** Phase 1 (specification frozen, not built)
 
 ---
 
 ## 1. Problem
 
 Saving a Facebook or TikTok video on Android today means ad-heavy web downloaders, browser
-extensions that do not exist on mobile, or desktop round-trips. Grabber reduces it to one gesture
+extensions that do not exist on mobile, or desktop round-trips. ClipMate reduces it to one gesture
 and keeps the result organised on the device.
 
 ## 2. Promise
 
-> Copy a link. Open Grabber. Tap Download. The video is in Saved.
+> Copy a link. Open ClipMate. Tap Download. The video is in Saved.
 
 Constraints that follow from that promise:
 
@@ -48,7 +48,7 @@ ways that prevent it.
 
 ### 5.1 Download from Home
 
-1. User copies a link elsewhere, or shares it to Grabber from another app.
+1. User copies a link elsewhere, or shares it to ClipMate from another app.
 2. User pastes (explicit Paste button) or clears the field.
 3. User taps **Download**.
 4. App validates the URL shape and host → inline error if unsupported.
@@ -57,7 +57,7 @@ ways that prevent it.
 6. App creates a persistent job, reads Settings, resolves platform, extracts metadata, selects a
    format at or below the quality ceiling, and starts the native download.
 7. Job card shows stage, progress, speed, ETA and size as they arrive.
-8. On success the file is published to `Movies/Grabber/` and the job appears in Saved.
+8. On success the file is published to `Movies/ClipMate/` and the job appears in Saved.
 
 Nothing in steps 3–8 requires another user decision.
 
@@ -86,7 +86,7 @@ Detail and modal routes are allowed; extra top-level tabs are not.
 
 ### 6.1 Home
 
-Header with mark, "Grabber", subtitle "Save videos your way." and an activity indicator when jobs
+Header with mark, "ClipMate", subtitle "Save videos your way." and an activity indicator when jobs
 run. URL card with multiline input, Paste, Clear, validation hint. Full-width Download button that
 is disabled only for empty/invalid input. Activity section listing active then recent jobs.
 
@@ -164,7 +164,7 @@ real (bytes, speed, ETA); cancel stops work and cleans up; FFmpeg merge succeeds
 actionable; duplicates are prevented.
 
 **Android** — downloads continue while backgrounded; notification shows progress with cancel and
-open actions; files publish to `Movies/Grabber/` with correct MIME types; files remain accessible
+open actions; files publish to `Movies/ClipMate/` with correct MIME types; files remain accessible
 after restart; stale jobs reconcile on start; release APK installs and runs.
 
 **Saved** — real files only; playback, share, open-with, delete, copy URL, details all work; search,

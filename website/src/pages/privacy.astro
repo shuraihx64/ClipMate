@@ -1,0 +1,54 @@
+---
+import BaseLayout from '../layouts/base-layout.astro';
+
+const title = 'Privacy & responsible use — ClipMate';
+const description =
+  'ClipMate is local-first: no account, no backend, no telemetry. Download only public content you own or have permission to download.';
+const repo = 'https://github.com/shuraihx64/ClipMate';
+---
+
+<BaseLayout {title} {description}>
+  <section class="relative z-10">
+    <div class="container-page py-20 sm:py-28">
+      <p class="eyebrow">Privacy & responsible use</p>
+      <h1 class="mt-4 font-display text-4xl font-bold tracking-[-0.04em] text-balance sm:text-5xl">Local by default.</h1>
+      <p class="mt-5 max-w-2xl text-[15px] leading-relaxed text-muted">
+        ClipMate is designed so your links and downloads stay on your device. There is no ClipMate account,
+        no ClipMate backend, and no telemetry SDK.
+      </p>
+
+      <div class="mt-12 grid gap-6 lg:grid-cols-2">
+        <div class="card-surface p-6">
+          <h2 class="text-lg font-semibold">What stays on your device</h2>
+          <ul class="mt-4 space-y-3 text-sm leading-relaxed text-muted">
+            <li><strong class="text-fg">Links you paste.</strong> URLs are handled on-device for validation and download.</li>
+            <li><strong class="text-fg">History and settings.</strong> Stored locally in the app's SQLite database.</li>
+            <li><strong class="text-fg">Downloaded files.</strong> Saved to device storage through Android MediaStore (or a folder you choose).</li>
+          </ul>
+        </div>
+
+        <div class="card-surface p-6">
+          <h2 class="text-lg font-semibold">What ClipMate does not do</h2>
+          <ul class="mt-4 space-y-3 text-sm leading-relaxed text-muted">
+            <li><strong class="text-fg">No account.</strong> No sign-up, login, or profile.</li>
+            <li><strong class="text-fg">No backend.</strong> No ClipMate server receives your download links.</li>
+            <li><strong class="text-fg">No telemetry.</strong> No analytics or usage tracking SDK.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="mt-10 border-l-2 border-accent pl-5 sm:pl-6">
+        <p class="text-[11px] font-semibold tracking-[0.16em] text-accent-ink uppercase">Use it responsibly</p>
+        <p class="mt-2 max-w-3xl text-sm leading-relaxed text-muted">
+          Download only public content you own or have permission to download. ClipMate does not bypass DRM,
+          login walls, private content or paywalls, and it does not remove watermarks. Respect creators’ rights
+          and the source platform’s terms.
+        </p>
+      </div>
+
+      <p class="mt-10 text-sm text-muted">
+        Questions or issues? <a class="text-accent-ink underline decoration-line underline-offset-4 hover:decoration-accent" href={repo} target="_blank" rel="noopener noreferrer">Open an issue on GitHub</a>.
+      </p>
+    </div>
+  </section>
+</BaseLayout>

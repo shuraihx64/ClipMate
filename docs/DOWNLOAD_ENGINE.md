@@ -1,7 +1,8 @@
 # Download Engine
 
-**Status:** contract fixed in Phase 1; implementation in Phase 2 (native POC) and Phase 6 (app
-integration). Behaviours marked *planned* are not yet measured on Android.
+**Status:** contract and TypeScript implementation exist. The Kotlin/Python side is written but has
+not been compiled or measured on a device; anything marked *unverified* needs the checklist in
+`docs/ANDROID_INTEGRATION.md` §9.
 
 ---
 
@@ -10,14 +11,15 @@ integration). Behaviours marked *planned* are not yet measured on Android.
 The UI never talks to yt-dlp. It talks to a service that owns jobs and emits typed snapshots.
 
 ```ts
-// src/features/downloader/downloader.types.ts
-export interface VideoDownloader {
-  probe(): Promise<EngineVersions>;
-  extract(url: string): Promise<Extraction>;
+// src/features/downloader/native/port.ts
+export interface DownloaderPort {
+  probe(): Promise<EngineInfo>;
+  extract(url: string): Promise<ExtractedVideo>;
   start(request: StartRequest): Promise<{ jobId: string }>;
   cancel(jobId: string): Promise<void>;
-  retry(jobId: string): Promise<{ jobId: string }>;
-  subscribe(listener: (event: DownloadProgressEvent) => void): () => void;
+  getJob(jobId: string): Promise<{ jobId: string; status: JobStatus } | null>;
+  deleteVideo(fileUri: string): Promise<boolean>;
+  subscribe(listener: (event: PortEvent) => void): () => void;
 }
 ```
 
@@ -61,7 +63,8 @@ for the current extraction** — never persist it and reuse it across downloads,
 extractor-specific and change.
 
 Metadata kept: id, title, description (truncated), thumbnail URL, duration, uploader, platform,
-webpage URL. Missing fields are `null`, never `undefined` (avoids JSON round-trip loss).
+webpage URL and chapters (`startTime`, `endTime`, `title`). Missing fields are `null`, never
+`undefined` (avoids JSON round-trip loss).
 
 ## 4. Format selection
 
@@ -103,33 +106,40 @@ Hard rules:
 - Selection is unit-tested against recorded format fixtures for both platforms, including the
   pathological cases in §8.
 
-## 5. yt-dlp invocation (planned)
+## 5. yt-dlp invocation
 
-Rather than hand-building format ids in most cases, rely on yt-dlp's own expression support where it
-is sufficient, and fall back to explicit stream ids only for merges:
+Selection happens in TypeScript, not in a yt-dlp format expression: the manager passes the chosen
+`videoFormatId` and, for split streams, `audioFormatId`. Each stream is fetched separately:
 
 ```text
--bestvideo*[height<=1080]+bestaudio/best[height<=1080]
+format: <explicit format id>
 ```
 
-Key options:
+The two files are then remuxed by the native module with FFmpeg `-c copy`; yt-dlp is never asked to
+merge, because the FFmpeg CLI does not exist on the device (only the FFmpegKit library does).
+
+Key options, as implemented in `clipmate/downloader.py`:
 
 | Option | Value |
 |---|---|
-| `outtmpl` | `<temp>/<jobId>/%(title).120B.%(ext)s` |
-| `format` | expression or explicit ids from the selector |
-| `merge_output_format` | `mp4` / `mkv` |
+| `outtmpl` | `<cache>/downloads/<jobId>/video.%(ext)s` (and `audio.%(ext)s`) |
+| `format` | explicit id from the selector |
 | `noplaylist` | true (one URL = one video) |
 | `continuedl` | true |
-| `retries` / `fragment_retries` | small, bounded; no infinite retry |
-| `concurrent_fragment_downloads` | 1 by default (mobile network, battery) |
-| `progress_hooks` | one hook → event emitter |
-| `postprocessor_hooks` | stage transitions for merge |
-| `writesubtitles` | from settings, `en` + original when available |
-| `writethumbnail` / `embedthumbnail` | per settings, only when the container supports it |
-| `addmetadata` | per settings |
-| `nopart` | false (keep `.part` so resume is possible) |
-| `quiet`, `no_warnings` | true (we surface errors ourselves) |
+| `retries` / `fragment_retries` | 3 / 3; no infinite retry |
+| `concurrent_fragment_downloads` | 1 (mobile network, battery) |
+| `progress_hooks` | one hook → `EngineControl.onProgress(json)` |
+| `quiet`, `no_warnings`, `noprogress` | true (the app surfaces errors itself) |
+
+After the streams finish, the native module runs one FFmpeg `-c copy` pass that can embed chapters
+(from a generated `ffmetadata` file), title/artist/comment tags, subtitles (`mov_text` in MP4) and
+cover art (re-encoded to MJPEG, because yt-dlp often saves WebP and the MP4/Matroska muxers reject
+WebP artwork). Each extra is optional: a failing extra is retried with fewer extras, so a subtitle
+or cover-art problem cannot silently remove chapters. Audio-only selections take the same pass with
+their audio file as the source.
+
+Chapters are normalised in `extractor.py`: extractors are not required to provide `end_time` (YouTube
+usually omits it), so a missing end is derived from the next chapter or the video duration.
 
 Cookie handling: **none**. No authentication, no cookie import. Login-walled content fails with
 `LOGIN_REQUIRED`.
@@ -137,42 +147,53 @@ Cookie handling: **none**. No authentication, no cookie import. Login-walled con
 ## 6. Progress
 
 ```ts
-type DownloadProgressEvent = {
+type DownloadProgress = {
   jobId: string;
-  status: 'DOWNLOADING' | 'MERGING' | 'FINALIZING';
+  status: 'queued' | 'downloading' | 'merging' | 'finalizing';
   downloadedBytes: number;
-  totalBytes: number | null;      // null when unknown — never fabricated
-  speedBps: number | null;
+  totalBytes: number | null;            // null when unknown — never fabricated
+  speedBytesPerSecond: number | null;
   etaSeconds: number | null;
-  fragmentIndex?: number;
-  fragmentCount?: number;
 };
 ```
 
-- Source: yt-dlp `progress_hook` `d` dict (`downloaded_bytes`, `total_bytes`,
-  `total_bytes_estimate`, `speed`, `eta`, `filename`, `status`).
-- `total_bytes` falls back to estimate; if both absent → `null` and the UI shows transferred bytes
-  with an indeterminate bar.
-- Emission to JS is throttled to ~4 Hz; SQLite persistence to ~1 Hz.
-- Merge/finalise phases have no byte progress; status carries the meaning and the bar stays at 100%
-  of download while the label changes.
+- Source: yt-dlp `progress_hook` dict (`downloaded_bytes`, `total_bytes`,
+  `total_bytes_estimate`, `speed`, `eta`, `status`), normalised to the shape above by Python.
+- `total_bytes` falls back to `total_bytes_estimate`; if both are absent the field is `null` and the
+  UI shows transferred bytes with an indeterminate bar.
+- Emission to JS is throttled to ≤ 4 Hz by the manager; SQLite persistence to ≤ 1 Hz.
+- Merge and finalise phases have no byte progress; the status carries the meaning and the bar stays
+  at 100% of download while the label changes. The Kotlin engine emits one progress event at each
+  transition (`merging`, `finalizing`) using the last known byte counts.
+- Terminal outcomes arrive once, on `onFinished`, with `outcome`, an optional published file and an
+  optional error. A row reaches `completed` only when a non-null `fileUri` and a positive file size
+  were persisted (the schema has a CHECK for this).
 
 ## 7. Cancellation, failure, recovery
 
 | Case | Behaviour |
 |---|---|
-| User cancel | set cooperative flag → interrupt read → delete temp dir → `CANCELLED` |
-| Network loss | retryable `NETWORK_UNAVAILABLE`; keep `.part`; offer Retry |
-| Disk full | `DISK_FULL`, delete temp, no partial publish |
+| User cancel | set cooperative flag checked by the Python progress hook → job closes as `cancelled` → temp deleted |
+| Pause | same flag plus `pauseRequested`; job closes as `paused` and the `video.*`/`audio.*` files (including `.part`) are kept |
+| Network loss | retryable `NETWORK_UNAVAILABLE`; partial streams kept for Retry/Resume |
+| Disk full | `DISK_FULL`, partial streams kept, no partial publish |
 | Extractor error | map to `VIDEO_UNAVAILABLE` / `LOGIN_REQUIRED` / `EXTRACT_FAILED` |
-| Merge failure | `MERGE_FAILED`; keep separate streams temporarily in dev builds only |
-| Process killed | on next start, job is `QUEUED`/`DOWNLOADING` with a dead worker → `INTERRUPTED` |
-| App updated mid-job | treat as interrupted; never trust a stale progress value |
-| Duplicate submit | existing active job for canonical URL → focus it (`DUPLICATE_JOB`), do not enqueue |
+| Merge failure | `MERGE_FAILED`; the separate stream files are kept so Retry can retry the merge without re-downloading |
+| Process killed | on next start, the row is non-terminal but `getJob()` returns `null` → `paused` + `INTERRUPTED`, partial temp files kept |
+| App updated mid-job | same as above; a stale progress value is never shown as active |
+| Duplicate submit | existing active job for canonical URL → `DUPLICATE_JOB`, no enqueue |
 
-Resume: yt-dlp `continuedl` reuses `.part` files. Resume is only surfaced as a UI concept
-(`PAUSED`) if the POC proves it works per format; otherwise the button is Retry, and the app still
-benefits from file-level continuation internally.
+Resume is implemented for both single-stream and split video+audio jobs. A paused/failed job keeps
+its temp directory; Retry/Resume re-extracts, then yt-dlp opens the existing `.part` file and
+continues from its current length (`continuedl`). The Kotlin state is seeded with the persisted byte
+count and Python reports the bytes already on disk before the first network hook, so the UI never
+flashes 0% and the DB is never overwritten with a zeroed value. A stream that finished before the
+pause is skipped by yt-dlp and counted from its real file size, so a merged job's percentage stays
+monotonic across a pause in the audio stream.
+
+Only completed jobs and user cancellations delete their temp directory. Paused/failed/interrupted
+jobs keep it; the engine prunes directories untouched for seven days so dismissed jobs cannot grow
+the cache without bound.
 
 Atomicity: the merged output is validated (readable, size > 0, expected stream present) **before**
 MediaStore publication, and the job only becomes `COMPLETED` after publication returns a URI.
@@ -193,7 +214,7 @@ MediaStore publication, and the job only becomes `COMPLETED` after publication r
 
 | Code | User copy | Retryable |
 |---|---|---|
-| `UNSUPPORTED_URL` | "Grabber handles public Facebook and TikTok links." | no |
+| `UNSUPPORTED_URL` | "ClipMate handles public Facebook and TikTok links." | no |
 | `VIDEO_UNAVAILABLE` | "This video is no longer available." | no |
 | `LOGIN_REQUIRED` | "This video is private or needs a login, so it can't be saved." | no |
 | `NO_FORMAT_BELOW_CEILING` | "No format at or below your 720p limit was offered. Raise the limit in Settings." | no |

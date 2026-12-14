@@ -1,0 +1,53 @@
+﻿<section id="faq" class="relative z-10 border-t border-line">
+  <div class="container-page py-20 sm:py-28">
+    <div class="grid gap-12 lg:grid-cols-[0.8fr_1.2fr]">
+      <div>
+        <p class="eyebrow">FAQ</p>
+        <h2 class="section-title mt-4">Before you install anything.</h2>
+        <p class="mt-5 max-w-sm text-[15px] leading-relaxed text-muted">
+          Straight answers about the build, the files and the rules. If something is still
+          unclear, open an issue on GitHub.
+        </p>
+      </div>
+
+      <div class="divide-y divide-line border-y border-line">
+        <details class="faq-item py-5" name="clipmate-faq">
+          <summary class="flex items-start justify-between gap-6 text-[15px] font-medium">
+            <span>Which Android versions are supported?</span>
+            <span class="faq-icon mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-line text-muted"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></span>
+          </summary>
+          <p class="mt-3 max-w-xl pr-10 text-sm leading-relaxed text-muted">Android 10 (API 29) or newer. ClipMate is designed for ARM64 phones because the native downloader and its embedded Python runtime are built for that architecture. There is no iOS version.</p>
+        </details>
+
+        <details class="faq-item py-5" name="clipmate-faq">
+          <summary class="flex items-start justify-between gap-6 text-[15px] font-medium">
+            <span>How do I install ClipMate?</span>
+            <span class="faq-icon mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-line text-muted"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></span>
+          </summary>
+          <p class="mt-3 max-w-xl pr-10 text-sm leading-relaxed text-muted">There is no public APK yet and no Play Store listing. When a build is published it will appear in GitHub Releases. Installing it means allowing your browser or file manager to install an APK from that source — only install builds you can trace back to this repository.</p>
+        </details>
+
+        <details class="faq-item py-5" name="clipmate-faq">
+          <summary class="flex items-start justify-between gap-6 text-[15px] font-medium">
+            <span>Where are my files saved?</span>
+            <span class="faq-icon mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-line text-muted"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></span>
+          </summary>
+          <p class="mt-3 max-w-xl pr-10 text-sm leading-relaxed text-muted">
+            Finished downloads are published through Android MediaStore under
+            {' '}<code class="text-fg">Downloads/ClipMate</code>, split into
+            {' '}<code class="text-fg">Video/</code> and <code class="text-fg">Audio/</code>. You
+            can choose a different folder in Settings.
+          </p>
+        </details>
+
+        <details class="faq-item py-5" name="clipmate-faq">
+          <summary class="flex items-start justify-between gap-6 text-[15px] font-medium">
+            <span>What am I allowed to download?</span>
+            <span class="faq-icon mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-line text-muted"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></span>
+          </summary>
+          <p class="mt-3 max-w-xl pr-10 text-sm leading-relaxed text-muted">Public content you own or have permission to download. ClipMate does not bypass DRM, login walls, private content or paywalls, and it does not remove watermarks. Whether a link works depends on the source and on yt-dlp's extractors.</p>
+        </details>
+      </div>
+    </div>
+  </div>
+</section>

@@ -1,0 +1,105 @@
+﻿import { Image } from 'expo-image';
+import { Film, Link, Play, Share2, Trash2, X } from 'lucide-react-native';
+import { memo } from 'react';
+import { View } from 'react-native';
+
+import { Button, IconButton } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Text } from '@/components/ui/text';
+import { platformLabel } from '@/features/downloader/status-copy';
+import { useResolvedTheme } from '@/lib/theme/use-resolved-theme';
+import { formatBytes, formatDuration, formatResolution } from '@/lib/utils/format';
+import type { DownloadJob } from '@/types/download';
+
+export interface SavedVideoCardProps {
+  job: DownloadJob;
+  onPlay: (job: DownloadJob) => void;
+  onShare: (job: DownloadJob) => void;
+  onCopyUrl: (job: DownloadJob) => void;
+  onDelete: (job: DownloadJob) => void;
+  onRemoveFromHistory: (job: DownloadJob) => void;
+}
+
+/** One completed download in the Saved tab. */
+export const SavedVideoCard = memo(function SavedVideoCard({
+  job,
+  onPlay,
+  onShare,
+  onCopyUrl,
+  onDelete,
+  onRemoveFromHistory,
+}: SavedVideoCardProps): React.ReactElement {
+  const { palette } = useResolvedTheme();
+
+  const meta = [
+    platformLabel(job.platform),
+    formatResolution(job.actualResolution),
+    formatDuration(job.durationSeconds),
+    formatBytes(job.fileSize),
+  ].filter((part): part is string => Boolean(part));
+
+  return (
+    <Card className="gap-3">
+      <View className="flex-row gap-3">
+        <View className="items-center justify-center overflow-hidden rounded-thumb bg-surface-alt" style={{ width: 100, height: 52 }}>
+          {job.thumbnailUrl ? (
+            <Image
+              source={{ uri: job.thumbnailUrl }}
+              style={{ width: '100%', height: '100%' }}
+              contentFit="cover"
+              accessibilityIgnoresInvertColors
+              transition={150}
+            />
+          ) : (
+            <Film size={22} color={palette.fgMuted} />
+          )}
+        </View>
+
+        <View className="flex-1 gap-1">
+          <Text variant="body" className="font-medium" numberOfLines={2} ellipsizeMode="tail">
+            {job.displayName ?? job.title ?? 'Untitled video'}
+          </Text>
+          <Text variant="caption" tone="muted">
+            {meta.join(' · ')}
+          </Text>
+        </View>
+      </View>
+
+      <View className="flex-row items-center justify-between">
+        <Button
+          label="Play"
+          size="sm"
+          icon={<Play size={16} color={palette.onPrimary} />}
+          onPress={() => onPlay(job)}
+          className="self-start px-2 min-h-[34px] py-1"
+        />
+        <View className="flex-row items-center gap-1 rounded-full bg-surface-alt p-1">
+          <IconButton
+            accessibilityLabel="Copy source link"
+            onPress={() => onCopyUrl(job)}
+            icon={<Link size={18} color={palette.fg} />}
+            className="h-9 w-9 active:bg-surface"
+          />
+          <IconButton
+            accessibilityLabel="Share video"
+            onPress={() => onShare(job)}
+            icon={<Share2 size={18} color={palette.fg} />}
+            className="h-9 w-9 active:bg-surface"
+          />
+          <IconButton
+            accessibilityLabel="Remove from history"
+            onPress={() => onRemoveFromHistory(job)}
+            icon={<X size={18} color={palette.fg} />}
+            className="h-9 w-9 active:bg-surface"
+          />
+          <IconButton
+            accessibilityLabel="Delete video from device"
+            onPress={() => onDelete(job)}
+            icon={<Trash2 size={18} color={palette.danger} />}
+            className="h-9 w-9 active:bg-surface"
+          />
+        </View>
+      </View>
+    </Card>
+  );
+});

@@ -11,9 +11,9 @@ Engine: **expo-sqlite** (SQLite 3.x on device). WAL enabled. Foreign keys on. Al
 ## 1. Files and location
 
 ```text
-databases/grabber.db        SQLite database (app-private)
-databases/grabber.db-wal    write-ahead log
-databases/grabber.db-shm    shared memory
+databases/clipmate.db        SQLite database (app-private)
+databases/clipmate.db-wal    write-ahead log
+databases/clipmate.db-shm    shared memory
 ```
 
 Opened once at boot with:
@@ -120,7 +120,7 @@ CREATE TABLE app_settings (
   wifi_only                INTEGER NOT NULL DEFAULT 0 CHECK (wifi_only IN (0,1)),
   max_concurrent_downloads INTEGER NOT NULL DEFAULT 1
                            CHECK (max_concurrent_downloads IN (1,2,3)),
-  download_location        TEXT NOT NULL DEFAULT 'Movies/Grabber',
+  download_location        TEXT NOT NULL DEFAULT 'Movies/ClipMate',
   created_at               INTEGER NOT NULL,
   updated_at               INTEGER NOT NULL
 );

@@ -1,131 +1,268 @@
-# Grabber
-
-Save videos your way.
-
-Grabber is an Android app for downloading videos from **public Facebook and TikTok links** with the
-official [yt-dlp](https://github.com/yt-dlp/yt-dlp) extractors. Paste a link, tap Download, and the
-video lands in your library at the quality you configured once in Settings.
-
-No account. No backend. No telemetry. Nothing you paste leaves the device.
-
-<p align="center">
-  <strong>Accent #F97316 · Light · Dark · AMOLED</strong>
+﻿<p align="center">
+  <img src="assets/images/app-icon.png" alt="ClipMate icon" width="120" />
 </p>
 
----
+<h1 align="center">ClipMate</h1>
 
-## Status
+<p align="center">
+  <strong>Paste a link. Save the media. Keep it local.</strong><br/>
+  An Android video & audio downloader powered by <code>yt-dlp</code> + FFmpeg, built with Expo and React Native.
+</p>
 
-**Phase 1 complete — repository and engineering foundation.**
-The application is not built yet. Work proceeds phase by phase; each phase lands on `develop` and is
-tagged on `main` only when verified.
+<p align="center">
+  <img alt="Platform" src="https://img.shields.io/badge/Platform-Android-3DDC84?logo=android&logoColor=white" />
+  <img alt="Expo SDK" src="https://img.shields.io/badge/Expo-SDK_58-000020?logo=expo&logoColor=white" />
+  <img alt="React Native" src="https://img.shields.io/badge/React_Native-0.88-20232A?logo=react&logoColor=61DAFB" />
+  <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-Strict-3178C6?logo=typescript&logoColor=white" />
+  <img alt="Engine" src="https://img.shields.io/badge/Engine-yt--dlp_%2B_FFmpeg-F97316" />
+  <img alt="Privacy" src="https://img.shields.io/badge/Privacy-Local--first-10B981" />
+</p>
 
-| Phase | Scope | State |
-|---|---|---|
-| 1 | Repository, documentation, agent skills | ✅ done |
-| 2 | Native yt-dlp + FFmpeg proof of concept on a physical ARM64 device | ⬜ next |
-| 3 | Expo application scaffold, router, NativeWind, design tokens | ⬜ |
-| 4 | Home / Saved / Settings UI and themes | ⬜ |
-| 5 | SQLite migrations, repositories, Zustand integration | ⬜ |
-| 6 | Downloader integration, format selection, progress, cancel | ⬜ |
-| 7 | Background execution, notifications, MediaStore | ⬜ |
-| 8 | Test matrix, profiling, recovery hardening | ⬜ |
-| 9 | Icon, splash, signing, APK/AAB release | ⬜ |
+<p align="center">
+  <a href="#why-clipmate">Why ClipMate</a> ·
+  <a href="#features">Features</a> ·
+  <a href="#how-it-works">How It Works</a> ·
+  <a href="#tech-stack">Tech Stack</a> ·
+  <a href="#getting-started">Getting Started</a> ·
+  <a href="#project-status">Status</a> ·
+  <a href="#docs">Docs</a>
+</p>
 
-Phase 2 is deliberately first among the build phases: embedded yt-dlp is the highest-risk part of
-the product, so it is proven before the interface is built around it.
-
----
-
-## What it will do
-
-- **Home** — paste or share a link into Grabber, tap Download, downloading starts immediately.
-  No quality dialog, no format screen, no confirmation step.
-- **Saved** — every finished video with thumbnail, title, platform, resolution, size, duration and
-  date. Play, share, open with, copy source URL, delete. Search, filter by platform, sort.
-- **Settings** — quality ceiling (Best / 2160 / 1440 / 1080 / 720 / 480 / 360), container
-  (MP4 / MKV / auto), subtitles, metadata, thumbnail embedding, Wi-Fi only, concurrency, storage
-  destination, and theme (Light / Dark / AMOLED / Follow system).
-
-Saved files go to `Movies/Grabber/` through MediaStore, so they remain usable outside the app.
+> [!IMPORTANT]
+> **ClipMate is for public content you own or have permission to download.**
+> It does **not** bypass DRM, login walls, private content, or paywalls. It does **not** remove watermarks.
 
 ---
 
-## Tech stack
+## Why ClipMate
 
-Expo SDK 58 · React Native · TypeScript (strict) · Expo Router · NativeWind ·
-React Native Reusables · lucide-react-native · Zustand · expo-sqlite · Zod ·
-Kotlin + Expo Modules API · Chaquopy 17.2 (Python) · yt-dlp · FFmpegKit fork (LGPL).
+Most downloader apps make the simple case annoying: popups, fake buttons, quality mazes, shady redirects. ClipMate is built around one clean flow:
 
-Rationale and verified constraints: [`docs/TECH_STACK.md`](docs/TECH_STACK.md) and
-[`docs/DECISIONS.md`](docs/DECISIONS.md).
+**paste a public link -> pick Video/Audio + quality -> download -> saved to your device.**
 
----
+No account. No backend. No telemetry. The URL stays on your device.
 
-## Prerequisites
+## Features
 
-| Tool | Version | Notes |
-|---|---|---|
-| Node.js | 22 LTS or newer | `node -v` |
-| JDK | **17 or 21** | Gradle/AGP reject JDK 26 — pin via `JAVA_HOME` or `org.gradle.java.home` |
-| Android SDK | API 36 platform + build-tools | `ANDROID_HOME` must point at it |
-| NDK | 27.x | Required by the native module and FFmpeg artifacts |
-| Device | Physical ARM64, USB debugging | Emulators are not accepted for downloader or release verification |
+### Home
+- **Paste a public `https://` link** and download video or audio.
+- **Quality picker before download** with available format options and size hints when the source provides them.
+- **Video downloads**: preferred quality ceiling (`Best`, `2160p`...`360p`) and container (`MP4`/`MKV`).
+- **Audio downloads**: quality (`Best`, `320/192/128/64 kbps`) and format (`M4A`/`MP3`/`Opus`).
+- **Real progress UI**: one overall progress bar, transferred/total size, speed, ETA, and a clear `Finalizing...` state at 100%.
+- **Job controls**: Pause, Resume, Cancel, Retry, Dismiss.
+- **Smart validation**: normalizes URLs, strips tracking params, blocks local/private hosts, and prevents duplicate active downloads.
 
----
+### Saved
+- Local library of completed downloads.
+- Shows title, source, duration, size, resolution/date metadata.
+- Actions: **Play/Open**, **Share**, **Copy source link**, **Remove from history**, **Delete file**.
+- Storage totals and cleanup actions.
 
-## Development
+### Settings
+| Category | Options |
+|---|---|
+| **Appearance** | Theme (`System` / `Light` / `Dark` / `AMOLED`), font size |
+| **Video** | Preferred quality (`Best`, `2160p`–`360p`), format (`MP4` / `MKV`) |
+| **Audio** | Preferred quality (`Best`, `320 / 192 / 128 / 64 kbps`), format (`M4A` / `MP3` / `Opus`) |
+| **Downloads** | Simultaneous downloads (1–3), Wi‑Fi only, subtitles, chapters, metadata embed, thumbnail embed |
+| **Storage** | Save location (SAF folder picker), clear failed jobs, clear saved history |
+| **About** | App version/update check, yt-dlp engine version/check, licences/third-party notices |
 
-```bash
-npm install                   # after Phase 3
-npx expo run:android          # development build (Expo Go is not supported)
-npm run lint && npm run typecheck && npm test
+### Under the hood
+- **Real native engine**: Kotlin Expo module + Chaquopy (embedded Python) + `yt-dlp` + FFmpeg. No mock downloads.
+- **Pause/Resume that actually resumes**: active downloads can be paused and continued; interrupted jobs keep partial temp data when possible so they can resume instead of restarting from zero.
+- **MediaStore publishing**: finished files are published to device storage (default base: `Downloads/ClipMate`, with `Video/` and `Audio/` subfolders).
+- **Audio handled as audio**: audio-only downloads publish to the audio collection with audio MIME types and playable output.
+- **Post-processing**: FFmpeg remux/merge (`-c copy` where possible), metadata/thumbnail/chapter embedding when enabled.
+- **Foreground progress notifications**: native download notification mirrors real progress and is cleaned up on cancel/fail/pause/complete.
+- **Local-first**: SQLite for settings/history, Zustand for live app state, no cloud sync.
 
-cd android && ./gradlew :app:assembleRelease   # release APK
+## How It Works
+
+```text
+Paste / share URL
+  -> validate + normalize
+  -> inspect available formats (yt-dlp)
+  -> user picks Video/Audio + quality
+  -> DownloadManager creates & tracks a job (SQLite + Zustand)
+  -> native Kotlin/Python engine downloads via yt-dlp
+  -> FFmpeg merges/remuxes/embeds metadata when needed
+  -> file is published via Android MediaStore
+  -> progress, pause, resume, errors, and completion update live in the UI
 ```
 
-Expo-managed packages are installed with `npx expo install`, never `npm install`, so versions stay
-matched to the SDK. The native `android/` project is committed deliberately; see ADR-004.
+### Supported links
 
-Build, signing and release steps: [`docs/BUILD_AND_RELEASE.md`](docs/BUILD_AND_RELEASE.md).
+ClipMate is built around public media URLs supported by **yt-dlp extractors**. That includes common sites like **YouTube, TikTok, Facebook, Instagram, X, Reddit** and many more.
 
----
+The app validates public `https://` URLs, but actual availability depends on the source (public access, geo/rate limits, extractor support, format availability).
 
-## Documentation
+## Tech Stack
 
-| Document | Contents |
+| Layer | Tech |
 |---|---|
-| [`docs/PRODUCT_SPEC.md`](docs/PRODUCT_SPEC.md) | Product requirements and acceptance criteria |
-| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Layers, module boundaries, data flow |
-| [`docs/TECH_STACK.md`](docs/TECH_STACK.md) | Dependencies, versions, why each was chosen |
-| [`docs/UI_UX_GUIDELINES.md`](docs/UI_UX_GUIDELINES.md) | Tokens, palettes, components, accessibility |
-| [`docs/ANDROID_INTEGRATION.md`](docs/ANDROID_INTEGRATION.md) | Chaquopy, yt-dlp, FFmpeg, MediaStore, background work |
-| [`docs/DOWNLOAD_ENGINE.md`](docs/DOWNLOAD_ENGINE.md) | Extraction, format selection, progress, cancellation, recovery |
-| [`docs/DATABASE_SCHEMA.md`](docs/DATABASE_SCHEMA.md) | Tables, indexes, migrations |
-| [`docs/SECURITY_AND_PRIVACY.md`](docs/SECURITY_AND_PRIVACY.md) | Permissions, data handling, logging rules |
-| [`docs/TESTING.md`](docs/TESTING.md) | Test strategy, fixtures, device matrix |
-| [`docs/BUILD_AND_RELEASE.md`](docs/BUILD_AND_RELEASE.md) | Environment, signing, APK/AAB |
-| [`docs/DECISIONS.md`](docs/DECISIONS.md) | Architecture decision records |
-| [`AGENTS.md`](AGENTS.md) · [`RULES.md`](RULES.md) | Instructions and enforceable rules for contributors and agents |
+| **App** | Expo SDK 58, React Native 0.88, TypeScript (strict) |
+| **Navigation** | Expo Router (file-based tabs) |
+| **UI** | NativeWind, React Native Reusables / RN primitives, Reanimated, Lucide icons, Inter font |
+| **State** | Zustand |
+| **Local DB** | expo-sqlite (versioned migrations) |
+| **Validation** | Zod |
+| **Native bridge** | Kotlin Expo Module |
+| **Download runtime** | Chaquopy (embedded Python) + yt-dlp |
+| **Media processing** | FFmpegKit fork (LGPL), remux with `-c copy` |
+| **Android system** | MediaStore, SAF, foreground service notifications |
 
-Project-specific agent skill: [`.agents/skills/grabber-project/SKILL.md`](.agents/skills/grabber-project/SKILL.md).
+## Project Structure
+
+```text
+src/
+  app/                 Expo Router screens (thin composition)
+  components/          UI primitives + feature components
+  features/            downloader / saved / settings logic
+  hooks/               reusable hooks
+  stores/              Zustand stores
+  lib/                 database, theme, validation, utils
+  types/               shared cross-layer types
+
+modules/
+  clipmate-downloader/  Native Expo module (Kotlin + Python/yt-dlp bridge)
+
+android/               Native Android project
+docs/                  Product, architecture, decisions, testing, release docs
+.agents/skills/        Repo-local agent skills
+```
+
+## Getting Started
+
+### Prerequisites
+
+| Tool | Recommended | Notes |
+|---|---|---|
+| **Node.js** | 22+ | LTS recommended |
+| **JDK** | 17 or 21 | Gradle/AGP may reject newer JDKs (e.g. 26) |
+| **Android SDK** | Installed + configured | `ANDROID_HOME` / SDK path set |
+| **Android NDK** | 27.x | Required for native/tooling compatibility |
+| **Android device** | Physical ARM64 phone (Android 10 / API 29+) | USB debugging enabled; required for real download proof |
+
+> [!NOTE]
+> **Expo Go is not supported.** ClipMate includes a custom native module, so use a development build or release build.
+
+### Install
+
+```bash
+npm install
+```
+
+### Run (development build)
+
+```bash
+npx expo run:android
+```
+
+### Quality checks
+
+```bash
+npm run lint
+npm run typecheck
+npm test
+```
+
+### Build a release APK
+
+```powershell
+cd android
+$env:JAVA_HOME = 'C:\Program Files\Android\Android Studio\jbr'
+.\gradlew.bat :app:assembleRelease
+```
+
+APK output:
+
+```text
+android/app/build/outputs/apk/release/app-release.apk
+```
+
+If you hit the Windows RN/CMake long-path `ninja: error: mkdir(...)` issue, build from a short junction path (see the troubleshooting note in the previous project docs/chat) or enable Windows long paths and clean `D:\cx\app`.
+
+### Useful commands
+
+```bash
+npx expo install <package>   # use for Expo-managed dependencies
+npx expo-doctor
+```
+
+## Project Status
+
+Core app and downloader flows are implemented in code (URL validation, format selection, download/progress, pause/resume, notifications, MediaStore publish, Saved library, Settings, theming). 
+
+**Important:** a download is only considered *working* when it is verified on a real ARM64 Android device. Native engine changes require rebuilding/installing the APK (JS reload is not enough).
+
+| Phase | Scope | Status |
+|---|---|---|
+| **1** | Repository, docs, agent skills | Done |
+| **2** | Native `yt-dlp` + FFmpeg proof on physical ARM64 device | Pending device proof |
+| **3** | Expo scaffold, routing, styling, theme tokens | Done |
+| **4** | Home / Saved / Settings UI | Done |
+| **5** | SQLite schema, migrations, repos, store wiring | Done |
+| **6** | Downloader integration, format selection, progress, cancel/pause/resume | Code complete (device proof pending) |
+| **7** | Background/notifications/MediaStore groundwork | Code complete (device proof pending) |
+| **8** | Full test matrix, profiling, recovery hardening | Planned |
+| **9** | Final polish, signing, APK/AAB release | Planned |
+
+## Website
+
+A static product website lives in [`website/`](website/) (Astro + TypeScript + Tailwind CSS). It is isolated from the mobile app and excluded from the app's TypeScript, ESLint, Jest and Metro checks.
+
+```bash
+cd website
+npm install
+npm run dev
+```
+
+See [`website/README.md`](website/README.md) for build/check commands and GitHub Pages deployment.
+
+## Docs
+
+- [Product Spec](docs/PRODUCT_SPEC.md)
+- [Architecture](docs/ARCHITECTURE.md)
+- [Tech Stack](docs/TECH_STACK.md)
+- [Android Integration](docs/ANDROID_INTEGRATION.md)
+- [Download Engine](docs/DOWNLOAD_ENGINE.md)
+- [Database Schema](docs/DATABASE_SCHEMA.md)
+- [UI/UX Guidelines](docs/UI_UX_GUIDELINES.md)
+- [Security & Privacy](docs/SECURITY_AND_PRIVACY.md)
+- [Testing](docs/TESTING.md)
+- [Build & Release](docs/BUILD_AND_RELEASE.md)
+- [Decisions (ADRs)](docs/DECISIONS.md)
+- [Agent Instructions](AGENTS.md)
+- [Engineering Rules](RULES.md)
+
+## Contributing
+
+1. Read [`AGENTS.md`](AGENTS.md)
+2. Read [`RULES.md`](RULES.md)
+3. Read the relevant doc in [`docs/`](docs/)
+4. Keep changes scoped, typed, and test-backed
+5. Update docs/changelog when behavior changes
+
+## Legal / Responsible Use
+
+- Download only content you own or have permission to download.
+- Respect creators' rights and platform terms of service.
+- ClipMate does not provide DRM circumvention or private-content bypass features.
+
+## License
+
+No project license has been finalized yet (see [`docs/DECISIONS.md`](docs/DECISIONS.md), ADR-010).
+Third-party components (including `yt-dlp`, FFmpegKit fork, and dependencies) keep their own licenses.
+
+See:
+- [`docs/ANDROID_INTEGRATION.md`](docs/ANDROID_INTEGRATION.md)
+- [`licences/THIRD_PARTY_NOTICES.md`](licences/THIRD_PARTY_NOTICES.md)
+- In-app **Settings > About > Licences**
 
 ---
 
-## Scope and conduct
-
-Grabber downloads content the user is permitted to download, from public URLs, using yt-dlp's own
-extractors. It does **not** bypass DRM, logins, private-content restrictions or access controls, and
-it does **not** remove, crop or disguise watermarks or attribution. When an extractor offers only a
-watermarked rendition, that is the rendition Grabber saves. You are responsible for respecting the
-rights of the content you download.
-
-Use of the app is also subject to each platform's terms of service.
-
----
-
-## Licence
-
-Not yet chosen — recorded as an open item in [`docs/DECISIONS.md`](docs/DECISIONS.md) (ADR-010).
-Bundled third-party components carry their own licences, listed in
-[`docs/ANDROID_INTEGRATION.md`](docs/ANDROID_INTEGRATION.md).
+<p align="center">
+  Built for a simple job: <strong>download the media, not the drama.</strong>
+</p>

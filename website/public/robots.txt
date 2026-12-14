@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://shuraihx64.github.io/ClipMate/sitemap.xml

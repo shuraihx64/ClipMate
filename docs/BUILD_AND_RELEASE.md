@@ -1,7 +1,7 @@
 # Build and Release
 
-**Status:** environment requirements fixed in Phase 1. Commands become runnable after Phase 3
-scaffolding; native release verification happens in Phase 9. Nothing here has been executed yet.
+**Status:** the debug build is produced by Gradle in Phase 3. Release signing and device
+verification happen in Phase 9; nothing here has been through a release run yet.
 
 ---
 
@@ -11,32 +11,35 @@ scaffolding; native release verification happens in Phase 9. Nothing here has be
 |---|---|---|
 | Node.js | 22 LTS or newer | `node -v` |
 | JDK | **17 or 21** (Temurin recommended) | `java -version` |
-| Android SDK platform | 36 | `sdkmanager --list_installed` |
-| Android build-tools | matching 36.x | |
+| Android SDK platform | 37 (installed automatically if missing) | `sdkmanager --list_installed` |
+| Android build-tools | matching 37.x | |
 | NDK | 27.x | |
 | Device | physical ARM64 with USB debugging | `adb devices` |
-| Python (build machine only) | 3.12, used by Chaquopy to assemble the runtime | `python --version` |
+| Python (build machine only) | 3.12+, used by Chaquopy to assemble the runtime | `python --version` |
 
-**This machine currently has JDK 26 only.** AGP/Gradle in the Expo SDK 58 window do not support it,
-so install JDK 21 and either set `JAVA_HOME` for builds or pin it inside `android/gradle.properties`:
+**This machine's default JDK is 26, which AGP/Gradle reject.** Temurin 21 is installed at
+`%LOCALAPPDATA%\jdks\jdk21\jdk-21.0.13.1+2` and pinned in the **user-level** Gradle properties
+(`%USERPROFILE%\.gradle\gradle.properties`):
 
 ```properties
-org.gradle.java.home=C:\\Program Files\\Eclipse Adoptium\\jdk-21
+org.gradle.java.home=C:/Users/<user>/AppData/Local/jdks/jdk21/jdk-21.0.13.1+2
 ```
+
+That file is deliberately outside the repository: an absolute path committed to
+`android/gradle.properties` would be wrong on every other machine. Do not add one.
 
 Machine-wide environment variables:
 
 ```text
 ANDROID_HOME=C:\Users\<user>\AppData\Local\Android\Sdk
-JAVA_HOME=C:\Program Files\Eclipse Adoptium\jdk-21     (for shell sessions)
 ```
 
 ## 2. First-time setup
 
 ```bash
-git clone <repo> && cd Grabber
-npm ci                              # after package.json exists (Phase 3)
-npx expo-doctor                     # must be clean before building
+git clone <repo> && cd ClipMate
+npm ci
+npx expo-doctor                     # passes except the expected non-CNG warning (ADR-004)
 npx expo run:android                # dev build installs a debug APK
 ```
 
@@ -46,11 +49,11 @@ Expo Go is not supported at any point: the app requires Chaquopy, FFmpeg and cus
 
 | Field | Value | Where |
 |---|---|---|
-| Package id | `com.grabber.app` (confirm before first release) | `app.json` → `android.package` |
-| Display name | Grabber | `app.json` → `name` |
+| Package id | `com.clipmate.app` (confirm before first release) | `app.json` → `android.package` |
+| Display name | ClipMate | `app.json` → `name` |
 | Version | `version` (semver, user-visible) | `app.json` |
 | Version code | `android.versionCode` (monotonic integer) | `app.json` |
-| minSdk | 24+ (ADR-008) | `android/app/build.gradle` |
+| minSdk | 29 (ADR-014) | `android/gradle.properties` |
 | target/compileSdk | 36 | same |
 
 Version rules: bump `versionCode` on every uploaded artifact; `version` follows semver and matches
@@ -81,16 +84,16 @@ not install.
 - Create one upload keystore, store it outside the repository and back it up:
 
 ```bash
-keytool -genkeypair -v -keystore grabber-upload.jks -alias grabber \
+keytool -genkeypair -v -keystore clipmate-upload.jks -alias clipmate \
   -keyalg RSA -keysize 4096 -validity 10000
 ```
 
 - Credentials go in `android/keystore.properties` (git-ignored) or CI secrets:
 
 ```properties
-storeFile=../../grabber-upload.jks
+storeFile=../../clipmate-upload.jks
 storePassword=...
-keyAlias=grabber
+keyAlias=clipmate
 keyPassword=...
 ```
 
@@ -120,6 +123,15 @@ Check with `unzip -l` / `apkanalyzer` before shipping:
 - No debug keystore signature, no `android:debuggable`, no test sources.
 - 16 KB page alignment for native libraries (`zipalign -c -P 16` / AGP checks).
 - Correct app icon (adaptive), splash, and notification icon (monochrome).
+- A production JS bundle that still contains the compiled utility styles. Cheapest check (the bundle
+  is Hermes bytecode, so text search works on ASCII string literals only):
+
+  ```bash
+  python -c "import zipfile;b=zipfile.ZipFile('app-release.apk').read('assets/index.android.bundle');print(b'\$compiled' in b)"
+  ```
+
+  It must print `True`. If it prints `False`, the release will boot to a blank screen (`className`
+  styles missing) even though the JS runs — see the troubleshooting table in §10 and ADR-016.
 
 ## 8. Size budget
 
@@ -157,6 +169,9 @@ measured decision (ADR-007).
 | MediaStore insert fails | bad MIME/relative path, or pending flag misuse | check `RELATIVE_PATH`, MIME, `IS_PENDING` |
 | Download dies when backgrounded | foreground/job misconfiguration | verify FGS type declaration and notification |
 | Release works, debug fails (or vice versa) | ProGuard/R8 stripping bridge classes | keep rules for the Expo module and Chaquopy |
+| Release APK opens to a blank/grey screen while the debug build works | the bundler ran through a junction or symlinked path, so NativeWind's compiled stylesheet was never injected and every `className` became a no-op (see ADR-016) | build from the real project path; confirm the bundle contains `$compiled` before shipping |
+| `installDebugPythonRequirements` fails with `PermissionError ... Access is denied` | antivirus holding the freshly unpacked wheel on Windows | re-run the build; it is transient and succeeds on the second attempt |
+| Home still shows the engine notice after adding the module | the installed APK predates the module (Expo Go always does) | rebuild and reinstall: `npx expo run:android` |
 
 ## 11. Rollback
 

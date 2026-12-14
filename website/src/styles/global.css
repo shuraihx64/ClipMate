@@ -1,0 +1,427 @@
+@import 'tailwindcss';
+
+/* ---------------------------------------------------------------------------
+   Semantic colour tokens. Values are mirrored from the app's palettes
+   (src/lib/theme/tokens.ts and docs/UI_UX_GUIDELINES.md), with two additions
+   that the website needs: `accent-ink` for accessible orange text on light
+   backgrounds, and `ring` for focus outlines.
+   --------------------------------------------------------------------------- */
+
+:root {
+  color-scheme: dark;
+
+  --cm-bg: #111111;
+  --cm-surface: #1c1c1c;
+  --cm-surface-alt: #242424;
+  --cm-line: #333333;
+  --cm-fg: #f8fafc;
+  --cm-muted: #a1a1aa;
+  --cm-accent: #f97316;
+  --cm-accent-pressed: #ea580c;
+  --cm-accent-ink: #f97316;
+  --cm-on-accent: #0f172a;
+  --cm-ring: #fdba74;
+}
+
+[data-theme='light'] {
+  color-scheme: light;
+
+  --cm-bg: #f8fafc;
+  --cm-surface: #ffffff;
+  --cm-surface-alt: #f1f5f9;
+  --cm-line: #e2e8f0;
+  --cm-fg: #0f172a;
+  --cm-muted: #52606f;
+  --cm-accent: #f97316;
+  --cm-accent-pressed: #ea580c;
+  --cm-accent-ink: #c2410c;
+  --cm-on-accent: #0f172a;
+  --cm-ring: #c2410c;
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  --cm-bg: #111111;
+  --cm-surface: #1c1c1c;
+  --cm-surface-alt: #242424;
+  --cm-line: #333333;
+  --cm-fg: #f8fafc;
+  --cm-muted: #a1a1aa;
+  --cm-accent: #f97316;
+  --cm-accent-pressed: #ea580c;
+  --cm-accent-ink: #f97316;
+  --cm-on-accent: #0f172a;
+  --cm-ring: #fdba74;
+}
+
+@theme inline {
+  --font-sans:
+    'Inter Variable', 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto,
+    sans-serif;
+  --font-display:
+    'Space Grotesk Variable', 'Space Grotesk', 'Inter Variable', ui-sans-serif, system-ui,
+    sans-serif;
+
+  --color-bg: var(--cm-bg);
+  --color-surface: var(--cm-surface);
+  --color-surface-alt: var(--cm-surface-alt);
+  --color-line: var(--cm-line);
+  --color-fg: var(--cm-fg);
+  --color-muted: var(--cm-muted);
+  --color-accent: var(--cm-accent);
+  --color-accent-pressed: var(--cm-accent-pressed);
+  --color-accent-ink: var(--cm-accent-ink);
+  --color-on-accent: var(--cm-on-accent);
+
+  --radius-card: 16px;
+  --radius-pill: 999px;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 5.5rem;
+    background-color: var(--cm-bg);
+    color: var(--cm-fg);
+    font-family: var(--font-sans);
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    min-height: 100dvh;
+    background-color: var(--cm-bg);
+    color: var(--cm-fg);
+    font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  html.theme-transition,
+  html.theme-transition body,
+  html.theme-transition body *,
+  html.theme-transition body *::before,
+  html.theme-transition body *::after {
+    transition-property: background-color, color, border-color, box-shadow, fill, stroke, opacity;
+    transition-duration: 320ms;
+    transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  ::selection {
+    background: var(--cm-accent);
+    color: var(--cm-on-accent);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--cm-ring);
+    outline-offset: 3px;
+    border-radius: 4px;
+  }
+
+  [id] {
+    scroll-margin-top: 5.5rem;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@layer components {
+  .container-page {
+    @apply mx-auto w-full max-w-6xl px-5 sm:px-8;
+  }
+
+  .skip-link {
+    @apply fixed top-3 left-3 z-[100] -translate-y-24 rounded-lg bg-accent px-4 py-3 text-sm font-semibold text-on-accent transition-transform;
+  }
+
+  .skip-link:focus-visible {
+    @apply translate-y-0;
+  }
+
+  .btn,
+  .btn-primary,
+  .btn-secondary {
+    @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-pill px-6 text-sm font-semibold whitespace-nowrap transition-colors;
+  }
+
+  .btn-primary {
+    @apply bg-accent text-on-accent;
+  }
+
+  .btn-primary:hover {
+    @apply bg-accent-pressed;
+  }
+
+  .github-hero-btn {
+    color: #0f172a;
+  }
+
+  .btn-secondary {
+    @apply border border-line bg-surface text-fg;
+  }
+
+  .btn-secondary:hover {
+    @apply bg-surface-alt;
+  }
+
+  .btn-static {
+    cursor: default;
+    opacity: 0.9;
+  }
+
+  .eyebrow {
+    @apply flex items-center gap-2.5 text-[11px] font-semibold tracking-[0.18em] text-muted uppercase;
+  }
+
+  .eyebrow::before {
+    content: '';
+    @apply block h-px w-6 bg-accent;
+  }
+
+  .section-title {
+    @apply text-[clamp(1.9rem,4vw,3rem)] leading-[1.05] font-semibold tracking-[-0.035em] text-balance;
+  }
+
+  .card-surface {
+    @apply rounded-card border border-line bg-surface;
+  }
+
+  [data-theme='light'] .card-surface {
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px -20px rgba(15, 23, 42, 0.18);
+  }
+
+  .icon-tile {
+    @apply flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-line bg-surface-alt text-accent;
+  }
+
+  .nav-link {
+    @apply rounded-md px-3 py-2 text-sm font-medium text-muted transition-colors hover:text-fg;
+  }
+
+  .theme-toggle {
+    @apply inline-flex h-10 w-10 items-center justify-center rounded-xl border border-line bg-surface text-muted transition-colors hover:text-fg;
+    display: none;
+  }
+
+  html.js .theme-toggle {
+    display: inline-flex;
+  }
+
+  .theme-toggle .icon-sun {
+    display: none;
+  }
+
+  [data-theme='dark'] .theme-toggle .icon-sun {
+    display: block;
+  }
+
+  [data-theme='dark'] .theme-toggle .icon-moon {
+    display: none;
+  }
+
+  /* Pointer-only decoration. Content and layout never depend on these. */
+  .spotlight {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    opacity: 0;
+    background: radial-gradient(
+      720px circle at var(--mx, 50%) var(--my, 20%),
+      color-mix(in srgb, var(--cm-accent) 12%, transparent),
+      transparent 68%
+    );
+    transition: opacity 0.6s ease;
+  }
+
+  [data-theme='light'] .spotlight {
+    background:
+      radial-gradient(
+        760px circle at var(--mx, 50%) var(--my, 20%),
+        color-mix(in srgb, var(--cm-accent) 14%, transparent),
+        transparent 70%
+      ),
+      radial-gradient(ellipse 70% 55% at 50% 0%, rgba(249, 115, 22, 0.06), transparent 72%);
+  }
+
+  html[data-pointer='on'] .spotlight {
+    opacity: 1;
+  }
+
+  .pointer-particles {
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.4s ease;
+  }
+
+  [data-theme='light'] .pointer-particles {
+    background: radial-gradient(
+      900px circle at var(--mx, 50%) var(--my, 18%),
+      rgba(255, 247, 237, 0.55),
+      transparent 72%
+    );
+  }
+
+  html[data-pointer='on'] .pointer-particles {
+    opacity: 1;
+  }
+
+  .glow-card {
+    position: relative;
+    isolation: isolate;
+  }
+
+  .glow-card::after {
+    content: '';
+    position: absolute;
+    inset: -1px;
+    z-index: -1;
+    border-radius: inherit;
+    padding: 1px;
+    background: radial-gradient(
+      260px circle at var(--cx, 50%) var(--cy, 0%),
+      color-mix(in srgb, var(--cm-accent) 85%, transparent),
+      transparent 72%
+    );
+    -webkit-mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    mask-composite: exclude;
+    opacity: 0;
+    transition: opacity 0.35s ease;
+    pointer-events: none;
+  }
+
+  .glow-card.is-lit::after {
+    opacity: 1;
+  }
+
+  .tilt-scene {
+    perspective: 1200px;
+  }
+
+  .tilt-target {
+    transform: translate3d(var(--px, 0px), var(--py, 0px), 0) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+    transform-style: preserve-3d;
+    will-change: transform;
+  }
+
+  [data-magnetic] {
+    transform: translate3d(var(--tx, 0px), var(--ty, 0px), 0);
+    transition:
+      transform 0.18s ease-out,
+      background-color 0.2s ease;
+  }
+
+  @media (hover: none), (pointer: coarse) {
+    .spotlight,
+    .pointer-particles {
+      display: none;
+    }
+
+    .tilt-target,
+    [data-magnetic] {
+      transform: none !important;
+      transition: none;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .spotlight,
+    .pointer-particles {
+      display: none;
+    }
+
+    .tilt-target,
+    [data-magnetic] {
+      transform: none !important;
+      transition: none;
+    }
+  }
+
+  /* FAQ disclosure: native details/summary, so it works without JavaScript. */
+  .faq-item summary {
+    list-style: none;
+    cursor: pointer;
+  }
+
+  .faq-item summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .faq-item summary::marker {
+    content: '';
+  }
+
+  .faq-item .faq-icon {
+    transition: transform 0.2s ease;
+  }
+
+  .faq-item[open] .faq-icon {
+    transform: rotate(45deg);
+  }
+
+  .faq-item[open] summary {
+    color: var(--cm-fg);
+  }
+
+  .grid-backdrop {
+    background-image:
+      linear-gradient(to right, color-mix(in srgb, var(--cm-line) 55%, transparent) 1px, transparent 1px),
+      linear-gradient(to bottom, color-mix(in srgb, var(--cm-line) 55%, transparent) 1px, transparent 1px);
+    background-size: 72px 72px;
+    mask-image: radial-gradient(ellipse 70% 60% at 60% 20%, #000 20%, transparent 78%);
+  }
+
+  .hero-grid {
+    opacity: 0.6;
+  }
+
+  [data-theme='light'] .hero-grid {
+    opacity: 0.35;
+  }
+
+  .hero-glow {
+    background: radial-gradient(circle, #f97316 0%, transparent 68%);
+    opacity: 0.25;
+  }
+
+  [data-theme='light'] .hero-glow {
+    opacity: 0.16;
+  }
+
+  .hero-wash {
+    background: linear-gradient(to bottom, rgba(249, 115, 22, 0.08), transparent);
+    opacity: 0;
+  }
+
+  [data-theme='light'] .hero-wash {
+    opacity: 1;
+  }
+
+  .rule-list > * + * {
+    border-top: 1px solid var(--cm-line);
+  }
+}

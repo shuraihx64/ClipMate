@@ -6,7 +6,7 @@
 
 ## 1. Privacy posture
 
-Grabber is local-first by design:
+ClipMate is local-first by design:
 
 - **No account, no backend, no analytics, no crash reporting, no ad SDK.**
 - A URL you paste is used for exactly one thing: asking the platform for the media, on the device.
@@ -22,7 +22,7 @@ opt-in — not a default-on setting.
 |---|---|---|
 | Source URLs | `download_jobs.source_url` (SQLite, app-private) | only as the download request |
 | Video metadata | SQLite | no |
-| Downloaded media | `Movies/Grabber/` via MediaStore | only if you share it |
+| Downloaded media | `Movies/ClipMate/` via MediaStore | only if you share it |
 | Settings | SQLite | no |
 | Temp files | app-private cache, deleted after use | no |
 | Logs | logcat, debug builds only | no |
@@ -54,7 +54,7 @@ Retention: media until you delete it; history until you clear it; temp files nev
 
 - Working files: app-private `cacheDir/downloads/<jobId>/`. Not world-readable, deleted on success,
   failure and cancellation.
-- Published files: MediaStore `Movies/Grabber/`, owned by the app, shared only through content URIs
+- Published files: MediaStore `Movies/ClipMate/`, owned by the app, shared only through content URIs
   the user explicitly triggers (share sheet, open-with).
 - No `MANAGE_EXTERNAL_STORAGE`, no `READ/WRITE_EXTERNAL_STORAGE`. The app never browses the user's
   other media.
@@ -72,6 +72,12 @@ Retention: media until you delete it; history until you clear it; temp files nev
 
 Never requested: storage/media permissions, contacts, location, camera, microphone, background
 location, `QUERY_ALL_PACKAGES`.
+
+`READ_EXTERNAL_STORAGE`, `WRITE_EXTERNAL_STORAGE` and `SYSTEM_ALERT_WINDOW` are explicitly removed
+from the merged manifest (`tools:node="remove"`); the first two are pulled in by `expo-file-system`
+for legacy APIs the app does not call, and the third is re-added only by the debug manifests for the
+development menu. `android:allowBackup="false"` keeps the job database — and the URLs in it — out of
+cloud backups. minSdk 29 is what makes the permission-free MediaStore path possible (ADR-014).
 
 ## 7. Logging
 

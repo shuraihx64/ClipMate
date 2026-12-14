@@ -21,6 +21,9 @@ expo-env.d.ts
 .metro-health-check*
 *.tsbuildinfo
 
+# Product website (website/) — generated artifacts
+website/.astro/
+
 # JavaScript build output
 build/
 coverage/
@@ -38,6 +41,7 @@ android/.cxx/
 android/app/.cxx/
 android/captures/
 android/.externalNativeBuild/
+android/.kotlin/
 android/.idea/
 *.iml
 .cxx/
@@ -46,6 +50,8 @@ android/.idea/
 *.jks
 *.keystore
 !android/app/debug.keystore
+android/keystore.properties
+keystore.properties
 
 # Chaquopy / Python
 __pycache__/
