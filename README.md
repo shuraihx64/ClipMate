@@ -26,7 +26,6 @@
   <a href="#-how-it-works">How It Works</a> •
   <a href="#-tech-stack">Tech Stack</a> •
   <a href="#-getting-started">Getting Started</a> •
-  <a href="#-project-status">Status</a> •
   <a href="#-docs">Docs</a>
 </p>
 
@@ -204,24 +203,6 @@ android/               Native Android project
 docs/                  Product/architecture/engineering docs
 website/               Static product website (Astro)
 ```
-
-## 📌 Project Status
-
-Core app and downloader flows are implemented (URL validation, format selection, download/progress, pause/resume, notifications, MediaStore publish, Saved library, Settings, theming).
-
-**Important:** a download is only considered *working* when it is verified on a real ARM64 Android device. Native engine changes require rebuilding/installing the APK (JS reload is not enough).
-
-| Phase | Scope | Status |
-|---|---|---|
-| **1** | Repository, docs, agent skills | ✅ Done |
-| **2** | Native `yt-dlp` + FFmpeg proof on physical ARM64 device | ⏳ Pending device proof |
-| **3** | Expo scaffold, routing, styling, theme tokens | ✅ Done |
-| **4** | Home / Saved / Settings UI | ✅ Done |
-| **5** | SQLite schema, migrations, repos, store wiring | ✅ Done |
-| **6** | Downloader integration, format selection, progress, cancel/pause/resume | 🟡 Code complete (device proof pending) |
-| **7** | Background/notifications/MediaStore groundwork | 🟡 Code complete (device proof pending) |
-| **8** | Full test matrix, profiling, recovery hardening | ⏳ Planned |
-| **9** | Final polish, signing, APK/AAB release | ⏳ Planned |
 
 ## 🌐 Website
 
