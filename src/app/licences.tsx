@@ -16,6 +16,7 @@ const ISSUES_URL = 'https://github.com/shuraihx64/clipmate/issues';
 const README_URL = 'https://github.com/shuraihx64/clipmate#readme';
 
 const NOTICES = [
+  { name: 'ClipMate', licence: 'GPL-3.0-or-later', note: 'This app\'s source code. See LICENSE for details.' },
   { name: 'Python (Chaquopy runtime 3.14)', licence: 'PSF', note: 'Embedded Python interpreter.' },
   { name: 'Chaquopy 17.2.0', licence: 'MIT', note: 'Android Python build plugin and JNI bridge.' },
   { name: 'yt-dlp 2026.12.6', licence: 'Unlicense', note: 'Public video extractor.' },
@@ -43,9 +44,9 @@ export default function LicencesScreen(): React.ReactElement {
   const handleBack = () => {
     if (router.canGoBack()) {
       router.back();
-    } else {
-      router.replace('/(tabs)/settings');
+      return;
     }
+    router.replace('/(tabs)/settings');
   };
 
   useEffect(() => {
@@ -85,7 +86,7 @@ export default function LicencesScreen(): React.ReactElement {
               ClipMate is a local-first Android app for downloading public videos and audio from supported links.
             </Text>
             <Text variant="caption" tone="muted">
-              Source code and project documentation are available on GitHub.
+              Source code and project documentation are available on GitHub. Licensed under GPL-3.0-or-later.
             </Text>
           </Card>
 
@@ -135,9 +136,6 @@ export default function LicencesScreen(): React.ReactElement {
                 </View>
               ))}
             </Card>
-            <Text variant="caption" tone="muted">
-              Third-party components remain subject to their respective licences. See THIRD_PARTY_NOTICES.md in the repository for details.
-            </Text>
           </View>
         </View>
       </ScrollView>

@@ -111,7 +111,7 @@ export class DownloadManager {
         embedMetadata: true,
         embedThumbnail: true,
         audioFormat: 'mp3' as const,
-        downloadLocation: 'Downloads/ClipMate',
+        downloadLocation: 'Download/ClipMate',
       }));
   }
 

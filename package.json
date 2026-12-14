@@ -39,11 +39,13 @@
     "react": "19.3.0",
     "react-native": "0.88.2",
     "react-native-gesture-handler": "~3.3.0",
+    "react-native-pager-view": "9.0.7",
     "react-native-paper": "^5.15.5",
     "react-native-reanimated": "4.7.1",
     "react-native-safe-area-context": "~5.11.1",
     "react-native-screens": "~4.31.0",
     "react-native-svg": "15.16.0",
+    "react-native-tab-view": "^4.3.5",
     "react-native-worklets": "0.13.0",
     "tailwind-merge": "^3.7.3",
     "tailwindcss": "^3.4.19",
@@ -88,5 +90,6 @@
       "src/lib/**/*.ts",
       "!src/**/*.d.ts"
     ]
-  }
+  },
+  "license": "GPL-3.0-or-later"
 }

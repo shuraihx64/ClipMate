@@ -25,7 +25,7 @@ interface ThemeState {
 }
 
 export const useThemeStore = create<ThemeState>((set) => ({
-  mode: 'system',
+  mode: 'dark',
   fontScale: 'default',
   hydrated: false,
   applyMode: (mode) => set({ mode, hydrated: true }),

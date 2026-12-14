@@ -17,7 +17,7 @@ import type { DownloadJob } from '@/types/download';
 
 export interface SavedVideosResult {
   videos: DownloadJob[];
-  totals: { videos: number; bytes: number };
+  totals: { items: number; bytes: number };
   loading: boolean;
   reload: () => Promise<void>;
   /** Removes the row only â€” the file stays in the gallery. */
@@ -26,12 +26,12 @@ export interface SavedVideosResult {
   deleteVideo: (job: DownloadJob) => Promise<void>;
 }
 
-const EMPTY_TOTALS = { videos: 0, bytes: 0 };
+const EMPTY_TOTALS = { items: 0, bytes: 0 };
 
 export function useSavedVideos(): SavedVideosResult {
   const revision = useDownloadStore((state) => state.revision);
   const [videos, setVideos] = useState<DownloadJob[]>([]);
-  const [totals, setTotals] = useState<{ videos: number; bytes: number }>(EMPTY_TOTALS);
+  const [totals, setTotals] = useState<{ items: number; bytes: number }>(EMPTY_TOTALS);
   const [loading, setLoading] = useState(true);
   const mounted = useRef(true);
 

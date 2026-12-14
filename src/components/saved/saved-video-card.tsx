@@ -7,6 +7,7 @@ import { Button, IconButton } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Text } from '@/components/ui/text';
 import { platformLabel } from '@/features/downloader/status-copy';
+import { mediaTypeLabel } from '@/features/downloader/job';
 import { useResolvedTheme } from '@/lib/theme/use-resolved-theme';
 import { formatBytes, formatDuration, formatResolution } from '@/lib/utils/format';
 import type { DownloadJob } from '@/types/download';
@@ -33,6 +34,7 @@ export const SavedVideoCard = memo(function SavedVideoCard({
 
   const meta = [
     platformLabel(job.platform),
+    mediaTypeLabel(job),
     formatResolution(job.actualResolution),
     formatDuration(job.durationSeconds),
     formatBytes(job.fileSize),
@@ -71,32 +73,32 @@ export const SavedVideoCard = memo(function SavedVideoCard({
           size="sm"
           icon={<Play size={16} color={palette.onPrimary} />}
           onPress={() => onPlay(job)}
-          className="self-start px-2 min-h-[34px] py-1"
+          className="self-center min-h-0 h-10 px-3 py-2"
         />
         <View className="flex-row items-center gap-1 rounded-full bg-surface-alt p-1">
           <IconButton
             accessibilityLabel="Copy source link"
             onPress={() => onCopyUrl(job)}
             icon={<Link size={18} color={palette.fg} />}
-            className="h-9 w-9 active:bg-surface"
+            className="h-9 w-9 bg-surface active:bg-surface-alt"
           />
           <IconButton
             accessibilityLabel="Share video"
             onPress={() => onShare(job)}
             icon={<Share2 size={18} color={palette.fg} />}
-            className="h-9 w-9 active:bg-surface"
+            className="h-9 w-9 bg-surface active:bg-surface-alt"
           />
           <IconButton
             accessibilityLabel="Remove from history"
             onPress={() => onRemoveFromHistory(job)}
             icon={<X size={18} color={palette.fg} />}
-            className="h-9 w-9 active:bg-surface"
+            className="h-9 w-9 bg-surface active:bg-surface-alt"
           />
           <IconButton
             accessibilityLabel="Delete video from device"
             onPress={() => onDelete(job)}
             icon={<Trash2 size={18} color={palette.danger} />}
-            className="h-9 w-9 active:bg-surface"
+            className="h-9 w-9 bg-surface active:bg-surface-alt"
           />
         </View>
       </View>

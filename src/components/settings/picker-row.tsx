@@ -1,7 +1,7 @@
 import { Check, ChevronRight, X } from 'lucide-react-native';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Modal, Pressable, View } from 'react-native';
-import Animated, { FadeIn, SlideInDown } from 'react-native-reanimated';
+import Animated, { Easing, FadeIn, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
 import { SettingRow } from '@/components/settings/setting-row';
 import { IconButton } from '@/components/ui/button';
@@ -38,6 +38,17 @@ export function PickerRow<T extends string | number>({
 }: PickerRowProps<T>): React.ReactElement {
   const { palette } = useResolvedTheme();
   const [open, setOpen] = useState(false);
+  const sheetY = useSharedValue(400);
+  const sheetStyle = useAnimatedStyle(() => ({ transform: [{ translateY: sheetY.value }] }));
+
+  useEffect(() => {
+    if (open) {
+      sheetY.value = 400;
+      sheetY.value = withTiming(0, { duration: 260, easing: Easing.out(Easing.cubic) });
+    } else {
+      sheetY.value = 400;
+    }
+  }, [open, sheetY]);
 
   const current = options.find((opt) => opt.value === value);
 
@@ -74,7 +85,7 @@ export function PickerRow<T extends string | number>({
             />
           </Animated.View>
           <Animated.View
-            entering={SlideInDown.duration(220)}
+            style={sheetStyle}
             className="rounded-t-card border-t border-line bg-surface px-5 pb-8 pt-4"
           >
             <Pressable onPress={(event) => event.stopPropagation()}>

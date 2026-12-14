@@ -170,13 +170,13 @@ export async function listSaved(limit = 100, offset = 0): Promise<DownloadJob[]>
   return rows.map(mapJobRow);
 }
 
-export async function libraryTotals(): Promise<{ videos: number; bytes: number }> {
+export async function libraryTotals(): Promise<{ items: number; bytes: number }> {
   const db = getDatabase();
-  const row = await db.getFirstAsync<{ videos: number; bytes: number | null }>(
-    `SELECT COUNT(*) AS videos, COALESCE(SUM(file_size), 0) AS bytes
+  const row = await db.getFirstAsync<{ items: number; bytes: number | null }>(
+    `SELECT COUNT(*) AS items, COALESCE(SUM(file_size), 0) AS bytes
        FROM download_jobs WHERE status = 'COMPLETED'`,
   );
-  return { videos: row?.videos ?? 0, bytes: row?.bytes ?? 0 };
+  return { items: row?.items ?? 0, bytes: row?.bytes ?? 0 };
 }
 
 export async function updateJob(id: string, patch: JobPatch, updatedAt: number): Promise<void> {

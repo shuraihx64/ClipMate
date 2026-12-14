@@ -3,7 +3,7 @@ import { Bolt, Download, House } from 'lucide-react-native';
 import type React from 'react';
 import { useEffect } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useResolvedTheme } from '@/lib/theme/use-resolved-theme';
@@ -117,7 +117,7 @@ function TabItem({
   const progress = useSharedValue(focused ? 1 : 0);
 
   useEffect(() => {
-    progress.value = withSpring(focused ? 1 : 0, { damping: 18, stiffness: 180, mass: 0.8 });
+    progress.value = withTiming(focused ? 1 : 0, { duration: 150 });
   }, [focused, progress]);
 
   const pillStyle = useAnimatedStyle(() => ({

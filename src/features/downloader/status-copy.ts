@@ -12,7 +12,7 @@ export function jobStatusLabel(status: JobStatus): string {
     case 'merging':
       return 'Combining audio';
     case 'finalizing':
-      return 'Saving to your gallery';
+      return 'Finalizing...';
     case 'paused':
       return 'Paused';
     case 'completed':

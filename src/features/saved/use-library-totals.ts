@@ -4,9 +4,9 @@ import { libraryTotals } from '@/lib/database/repositories/download-jobs';
 import { useDownloadStore } from '@/stores/download-store';
 
 /** Storage summary for Settings. Re-queries when a row changes. */
-export function useLibraryTotals(): { videos: number; bytes: number } {
+export function useLibraryTotals(): { items: number; bytes: number } {
   const revision = useDownloadStore((state) => state.revision);
-  const [totals, setTotals] = useState({ videos: 0, bytes: 0 });
+  const [totals, setTotals] = useState({ items: 0, bytes: 0 });
 
   useEffect(() => {
     let cancelled = false;
