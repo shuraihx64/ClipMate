@@ -6,19 +6,19 @@ import org.junit.Test
 class MediaPathsTest {
   @Test
   fun `default video folder uses Downloads ClipMate Video`() {
-    assertEquals("Downloads/ClipMate/Video", MediaPaths.relativePath("Downloads/ClipMate", audioOnly = false))
-    assertEquals("Downloads/ClipMate/Video", MediaPaths.relativePath("", audioOnly = false))
-    assertEquals("Downloads/ClipMate/Video", MediaPaths.relativePath("  / ", audioOnly = false))
+    assertEquals("Download/ClipMate/Video", MediaPaths.relativePath("Downloads/ClipMate", audioOnly = false))
+    assertEquals("Download/ClipMate/Video", MediaPaths.relativePath("", audioOnly = false))
+    assertEquals("Download/ClipMate/Video", MediaPaths.relativePath("  / ", audioOnly = false))
     // Old default is migrated.
-    assertEquals("Downloads/ClipMate/Video", MediaPaths.relativePath("Movies/ClipMate", audioOnly = false))
+    assertEquals("Download/ClipMate/Video", MediaPaths.relativePath("Movies/ClipMate", audioOnly = false))
   }
 
   @Test
   fun `default audio folder uses Downloads ClipMate Audio`() {
-    assertEquals("Downloads/ClipMate/Audio", MediaPaths.relativePath("Downloads/ClipMate", audioOnly = true))
-    assertEquals("Downloads/ClipMate/Audio", MediaPaths.relativePath("", audioOnly = true))
+    assertEquals("Download/ClipMate/Audio", MediaPaths.relativePath("Downloads/ClipMate", audioOnly = true))
+    assertEquals("Download/ClipMate/Audio", MediaPaths.relativePath("", audioOnly = true))
     // Old default is migrated.
-    assertEquals("Downloads/ClipMate/Audio", MediaPaths.relativePath("Movies/ClipMate", audioOnly = true))
+    assertEquals("Download/ClipMate/Audio", MediaPaths.relativePath("Movies/ClipMate", audioOnly = true))
   }
 
   @Test
@@ -40,14 +40,15 @@ class MediaPathsTest {
 
   @Test
   fun `audio keeps an allowed custom folder`() {
-    assertEquals("Music/ClipMate", MediaPaths.audioRelativePath("Music/ClipMate"))
-    assertEquals("Podcasts/ClipMate", MediaPaths.audioRelativePath("Podcasts/ClipMate"))
+    // A ClipMate base inside an allowed collection gets an Audio subfolder.
+    assertEquals("Music/ClipMate/Audio", MediaPaths.audioRelativePath("Music/ClipMate"))
+    assertEquals("Podcasts/ClipMate/Audio", MediaPaths.audioRelativePath("Podcasts/ClipMate"))
     assertEquals("Music/ClipMate/Audio", MediaPaths.audioRelativePath("Music"))
   }
 
   @Test
   fun `audio canonicalises folder case`() {
-    assertEquals("Music/ClipMate", MediaPaths.audioRelativePath("music/ClipMate"))
+    assertEquals("music/ClipMate/Audio", MediaPaths.audioRelativePath("music/ClipMate"))
   }
 
   @Test
@@ -64,5 +65,22 @@ class MediaPathsTest {
     assertEquals("video/x-matroska", MediaPaths.mimeFor("mkv", audioOnly = false))
     assertEquals("video/mp4", MediaPaths.mimeFor("mp4", audioOnly = false))
     assertEquals("video/mp4", MediaPaths.mimeFor("", audioOnly = false))
+  }
+
+  @Test
+  fun `custom picked folder gets ClipMate Video and Audio subfolders`() {
+    assertEquals("Documents/ClipMate/Video", MediaPaths.relativePath("Documents/ClipMate", audioOnly = false))
+    assertEquals("Documents/ClipMate/Audio", MediaPaths.relativePath("Documents/ClipMate", audioOnly = true))
+    assertEquals("DCIM/ClipMate/Video", MediaPaths.relativePath("DCIM/ClipMate", audioOnly = false))
+    assertEquals("DCIM/ClipMate/Audio", MediaPaths.relativePath("DCIM/ClipMate", audioOnly = true))
+  }
+
+  @Test
+  fun `downloads paths are detected case-insensitively`() {
+    assertEquals(true, MediaPaths.isDownloadsPath("Download/ClipMate/Video"))
+    assertEquals(true, MediaPaths.isDownloadsPath("Download/ClipMate/Audio"))
+    assertEquals(true, MediaPaths.isDownloadsPath("downloads/custom"))
+    assertEquals(false, MediaPaths.isDownloadsPath("Movies/ClipMate"))
+    assertEquals(false, MediaPaths.isDownloadsPath("Music/ClipMate"))
   }
 }

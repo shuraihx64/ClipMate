@@ -10,9 +10,9 @@ package com.clipmate.downloader
  * rules here makes them unit-testable without an Android runtime.
  */
 internal object MediaPaths {
-  const val DEFAULT_FOLDER = "Downloads/ClipMate"
-  const val VIDEO_FOLDER = "Downloads/ClipMate/Video"
-  const val AUDIO_FOLDER = "Downloads/ClipMate/Audio"
+  const val DEFAULT_FOLDER = "Download/ClipMate"
+  const val VIDEO_FOLDER = "Download/ClipMate/Video"
+  const val AUDIO_FOLDER = "Download/ClipMate/Audio"
 
   /**
    * Top-level directories the `audio` collection accepts. Anything else is
@@ -63,6 +63,12 @@ internal object MediaPaths {
   fun relativePath(requested: String, audioOnly: Boolean): String =
     if (audioOnly) audioRelativePath(requested) else videoRelativePath(requested)
 
+  /** True when the path targets the public Downloads collection. */
+  fun isDownloadsPath(path: String): Boolean {
+    val top = normalize(path).substringBefore('/').lowercase()
+    return top == "download" || top == "downloads"
+  }
+
   /** Default/custom base folder -> video subfolder for videos. */
   fun videoRelativePath(requested: String): String {
     val cleaned = normalize(requested)
@@ -76,6 +82,11 @@ internal object MediaPaths {
 
     // Old default was Movies/ClipMate.
     if (cleaned.equals("Movies/ClipMate", ignoreCase = true)) return VIDEO_FOLDER
+
+    // Custom base folder: keep files under .../ClipMate/Video.
+    if (cleaned.substringAfterLast('/').equals("ClipMate", ignoreCase = true)) {
+      return "$cleaned/Video"
+    }
 
     return cleaned
   }
@@ -92,6 +103,11 @@ internal object MediaPaths {
 
     // Old default was Movies/ClipMate.
     if (cleaned.equals("Movies/ClipMate", ignoreCase = true)) return AUDIO_FOLDER
+
+    // Custom base folder: keep files under .../ClipMate/Audio.
+    if (cleaned.substringAfterLast('/').equals("ClipMate", ignoreCase = true)) {
+      return "$cleaned/Audio"
+    }
 
     val top = cleaned.substringBefore('/')
     val rest = cleaned.substringAfter('/', "").trim('/')

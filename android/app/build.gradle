@@ -5,6 +5,15 @@ apply plugin: "com.facebook.react"
 def projectRoot = rootDir.getAbsoluteFile().getParentFile().getAbsolutePath()
 
 /**
+ * ADR-007: release artifacts are `arm64-v8a` only. The universal APK carried every ABI
+ * React Native built (arm64-v8a, armeabi-v7a, x86, x86_64) and tripled the native payload
+ * (~158 MB of the 198 MB APK) for ABIs the download engine cannot serve anyway: Chaquopy
+ * 3.14 is 64-bit only and the FFmpeg fork has no x86_64 build. Debug builds keep every ABI
+ * so emulators still run.
+ */
+def releaseAbis = (findProperty('clipmateAbis') ?: 'arm64-v8a').split(',').collect { it.trim() }
+
+/**
  * This is the configuration block to customize your React Native Android app.
  * By default you don't need to apply any configuration, just uncomment the lines you need.
  */
@@ -142,6 +151,10 @@ android {
         }
         release {
             signingConfig keystorePropertiesFile.exists() ? signingConfigs.release : signingConfigs.debug
+            // ADR-007: ship arm64-v8a only. See `releaseAbis` above.
+            ndk {
+                abiFilters.addAll(releaseAbis)
+            }
             def enableShrinkResources = findProperty('android.enableShrinkResourcesInReleaseBuilds') ?: 'false'
             shrinkResources enableShrinkResources.toBoolean()
             minifyEnabled enableMinifyInReleaseBuilds
@@ -158,6 +171,19 @@ android {
     }
     androidResources {
         ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:!CVS:!thumbs.db:!picasa.ini:!*~'
+    }
+
+    applicationVariants.all { variant ->
+        variant.outputs.all {
+            def version = variant.versionName ?: "0.0.0"
+            def buildType = variant.buildType.name
+            def abiLabel = (buildType == 'release'
+                ? (findProperty('clipmateAbis') ?: 'arm64-v8a')
+                : (findProperty('reactNativeArchitectures') ?: 'all'))
+                .toString()
+                .replace(',', '+')
+            outputFileName = "ClipMate-v${version}-${abiLabel}-${buildType}.apk"
+        }
     }
 }
 

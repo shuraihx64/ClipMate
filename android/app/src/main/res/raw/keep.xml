@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Notification small icons are resolved by name at runtime
+  (`resources.getIdentifier("notification_success", "drawable", ...)` in
+  DownloadForegroundService), so a resource shrinker cannot see the reference and would
+  delete them. `shrinkResources` is off for now (React Native also resolves bundled
+  assets by name at runtime); this keep rule makes the dependency explicit if it is
+  ever turned back on.
+-->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@drawable/notification_success,@drawable/notification_error,@drawable/notification_warning,@drawable/notification_logo" />
