@@ -69,6 +69,11 @@ phase milestone is tagged on `main`.
   fails. Cover art is re-encoded to MJPEG because MP4/Matroska reject the WebP thumbnails yt-dlp
   saves. Audio-only downloads no longer fail on the missing video stream. Native changes require a
   device rebuild/verification.
+- Release builds no longer open to a blank grey screen. NativeWind's compiled stylesheet was being
+  dropped from production bundles whenever the project was opened through a junction or symlinked
+  path, leaving every `className` a no-op so the root container collapsed to zero height while the
+  JS kept running. `metro.config.js` now anchors the stylesheet paths to the real project root, so
+  release builds render identically to debug builds (ADR-016).
 
 ### Changed
 

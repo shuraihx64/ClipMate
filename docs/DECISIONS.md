@@ -315,6 +315,47 @@ paths (documented in `docs/BUILD_AND_RELEASE.md`).
 
 ---
 
+## ADR-016 - Anchor NativeWind's stylesheet paths to the real project root
+
+**Status:** Accepted
+
+**Context.** NativeWind compiles `src/global.css` into
+`node_modules/react-native-css-interop/.cache/<platform>.js` and swaps the stylesheet import for that
+generated module. The swap happens in two places that both compare strings derived from
+`process.cwd()`:
+
+- the Metro resolver, which matches the stylesheet *entry* against the resolved module path;
+- the transform worker, which matches the generated file's directory against
+  `cssInterop_outputDirectory`.
+
+Metro, however, resolves every module through its **real** path. When the repository is opened
+through a Windows junction or a symlinked drive (`D:\p` -> `D:\Grabber`), `process.cwd()` keeps the
+alias while the resolved paths use the target, nothing matches, and the compiled stylesheet is never
+included in a production bundle. The failure is silent: the app boots, `className` styles are
+no-ops, `flex-1` collapses to zero height, and the result is a blank screen with live JS. Debug
+builds hid it because the dev server injects the stylesheet through its own in-memory path.
+
+**Decision.** `metro.config.js` resolves the real project root once
+(`fs.realpathSync.native(__dirname)`), passes the real path as NativeWind's stylesheet entry, and
+pins `transformer.cssInterop_outputDirectory` to the cache directory expressed *relative to that
+real root*, which is how Metro reports module paths.
+
+**Alternatives.** Build only from the canonical path (works, but silently breaks again the moment
+anyone uses a junction or symlinked clone, and it is not enforceable from `package.json`); drop
+NativeWind for `StyleSheet` (large rewrite with no product benefit); patch
+`react-native-css-interop` via `patch-package` (adds a dependency and is lost on upgrade).
+
+**Consequences.** Release builds behave identically whether the project is opened at `D:\Grabber`
+or through a junction, and the same configuration remains correct on macOS/Linux where no alias
+exists. The risk is coupling to the `cssInterop_outputDirectory` option name; it is asserted by the
+release build itself, because a regression removes every utility class and is immediately visible.
+
+**Validation.** `npx expo export:embed --platform android --dev false` must produce a bundle that
+contains the compiled stylesheet marker `$compiled`. Verified for both entry paths on
+Windows with the junction, and the resulting APK renders the Home screen on the `x86_64` emulator.
+
+---
+
 ## ADR template
 
 ```markdown

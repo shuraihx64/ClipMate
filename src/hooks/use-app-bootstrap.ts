@@ -11,25 +11,22 @@ import { DatabaseMigrationError, initDatabase } from '@/lib/database';
  */
 
 export type BootstrapStatus =
-  | { status: 'loading'; step?: string }
+  | { status: 'loading' }
   | { status: 'ready' }
   | { status: 'failed'; message: string };
 
 export function useAppBootstrap(): BootstrapStatus {
-  const [state, setState] = useState<BootstrapStatus>({ status: 'loading', step: 'starting' });
+  const [state, setState] = useState<BootstrapStatus>({ status: 'loading' });
 
   useEffect(() => {
     let cancelled = false;
 
     async function boot(): Promise<void> {
       try {
-        setState({ status: 'loading', step: 'database' });
         await initDatabase();
-        setState({ status: 'loading', step: 'settings' });
         const settings = await loadSettings();
         applySettingsToStores(settings);
 
-        setState({ status: 'loading', step: 'downloads' });
         const manager = getDownloadManager();
         manager.attach();
         await manager.reconcile();

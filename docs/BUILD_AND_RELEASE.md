@@ -123,6 +123,15 @@ Check with `unzip -l` / `apkanalyzer` before shipping:
 - No debug keystore signature, no `android:debuggable`, no test sources.
 - 16 KB page alignment for native libraries (`zipalign -c -P 16` / AGP checks).
 - Correct app icon (adaptive), splash, and notification icon (monochrome).
+- A production JS bundle that still contains the compiled utility styles. Cheapest check (the bundle
+  is Hermes bytecode, so text search works on ASCII string literals only):
+
+  ```bash
+  python -c "import zipfile;b=zipfile.ZipFile('app-release.apk').read('assets/index.android.bundle');print(b'\$compiled' in b)"
+  ```
+
+  It must print `True`. If it prints `False`, the release will boot to a blank screen (`className`
+  styles missing) even though the JS runs — see the troubleshooting table in §10 and ADR-016.
 
 ## 8. Size budget
 
@@ -160,6 +169,7 @@ measured decision (ADR-007).
 | MediaStore insert fails | bad MIME/relative path, or pending flag misuse | check `RELATIVE_PATH`, MIME, `IS_PENDING` |
 | Download dies when backgrounded | foreground/job misconfiguration | verify FGS type declaration and notification |
 | Release works, debug fails (or vice versa) | ProGuard/R8 stripping bridge classes | keep rules for the Expo module and Chaquopy |
+| Release APK opens to a blank/grey screen while the debug build works | the bundler ran through a junction or symlinked path, so NativeWind's compiled stylesheet was never injected and every `className` became a no-op (see ADR-016) | build from the real project path; confirm the bundle contains `$compiled` before shipping |
 | `installDebugPythonRequirements` fails with `PermissionError ... Access is denied` | antivirus holding the freshly unpacked wheel on Windows | re-run the build; it is transient and succeeds on the second attempt |
 | Home still shows the engine notice after adding the module | the installed APK predates the module (Expo Go always does) | rebuild and reinstall: `npx expo run:android` |
 
