@@ -35,6 +35,14 @@ The accent is used for: primary buttons, active tab indicator and label, progres
 settings state, links in About, and the notification small icon tint where the platform allows.
 It is **not** used for text on coloured backgrounds, borders of ordinary cards, or large fills.
 
+**Launch.** Android always draws a starting window before the first app frame, so the app ships an
+icon-free one: `backgroundColor` in `app.json` is the light background (`#F8FAFC`) and `dark` is the
+dark background (`#111111`), and the generated `splashscreen_logo` is fully transparent. A cold
+start therefore goes from the app background straight to Home with no logo flash. The branded
+in-app splash (icon, wordmark, footer) is not a timed splash — it renders only while database and
+settings hydration or font loading is still running, and only becomes visible if that takes longer
+than 1.2 s. Do not add a fixed delay to show it.
+
 ## 3. Colour tokens
 
 Semantic names only in components. All four themes expose the same token names, so no component

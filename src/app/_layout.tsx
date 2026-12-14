@@ -33,11 +33,21 @@ export default function RootLayout() {
     Inter_700Bold,
   });
 
+  // Settings and history are hydrated before the native starting window is dismissed, so the
+  // first visible frame is Home. If hydration or font loading ever stalls, dismiss it anyway and
+  // let the in-app splash (icon, name, footer) carry the wait instead of a blank window.
+  const [bootStalled, setBootStalled] = useState(false);
+
   useEffect(() => {
-    if (bootstrap.status === 'loading' || !fontsLoaded) return;
-    // Settings and history are hydrated, so the first frame is already correct.
+    const timer = setTimeout(() => setBootStalled(true), 1200);
+    return () => clearTimeout(timer);
+  }, []);
+
+  useEffect(() => {
+    const hydrated = bootstrap.status !== 'loading' && fontsLoaded;
+    if (!hydrated && !bootStalled) return;
     SplashScreen.hideAsync().catch(() => undefined);
-  }, [bootstrap.status, fontsLoaded]);
+  }, [bootstrap.status, bootStalled, fontsLoaded]);
 
   const paperTheme = useMemo(() => {
     const base = isDark ? MD3DarkTheme : MD3LightTheme;

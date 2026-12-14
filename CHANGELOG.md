@@ -74,6 +74,11 @@ phase milestone is tagged on `main`.
   path, leaving every `className` a no-op so the root container collapsed to zero height while the
   JS kept running. `metro.config.js` now anchors the stylesheet paths to the real project root, so
   release builds render identically to debug builds (ADR-016).
+- The launch screen no longer flashes a large logo. Android's starting window is now icon-free and
+  uses the app's own background (`#F8FAFC` light, `#111111` dark), so a cold start reads as an
+  instant open; the branded in-app splash (icon, name, footer) only appears if hydration or font
+  loading takes longer than 1.2 s, and it now dismisses the system window instead of leaving a blank
+  one indefinitely.
 
 ### Changed
 
