@@ -1,0 +1,24 @@
+{
+  "name": "ClipMate",
+  "short_name": "ClipMate",
+  "description": "Paste a link. Save the media. Keep it local.",
+  "start_url": "/ClipMate/",
+  "scope": "/ClipMate/",
+  "display": "browser",
+  "background_color": "#111111",
+  "theme_color": "#111111",
+  "icons": [
+    {
+      "src": "/ClipMate/app-icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/ClipMate/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

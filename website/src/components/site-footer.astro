@@ -1,0 +1,86 @@
+---
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const repo = 'https://github.com/shuraihx64/ClipMate';
+const notices = `${repo}/blob/develop/licences/THIRD_PARTY_NOTICES.md`;
+const docs = `${repo}/tree/develop/docs`;
+---
+
+<footer class="relative z-10 border-t border-line bg-surface/40">
+  <div class="container-page py-14 sm:py-16">
+    <div class="grid gap-12 md:grid-cols-[1.5fr_1fr_1fr]">
+      <div class="max-w-sm">
+        <a href={`${base}/`} class="inline-flex items-center gap-3 rounded-lg">
+          <img
+            src={`${base}/app-icon-small.png`}
+            alt=""
+            width="36"
+            height="36"
+            class="h-9 w-9 rounded-[10px] border border-line"
+          />
+          <span class="text-base font-semibold">ClipMate</span>
+        </a>
+        <p class="mt-4 text-sm leading-relaxed text-muted">
+          Paste a link. Save the media. Keep it local. An Android video and audio downloader
+          powered by yt-dlp and FFmpeg.
+        </p>
+        <p class="mt-4 text-xs text-muted">Version 1.0.0 · Android 10 or newer · ARM64</p>
+      </div>
+
+      <nav aria-label="Product">
+        <h2 class="text-xs font-semibold tracking-[0.16em] text-muted uppercase">Product</h2>
+        <ul class="mt-4 space-y-3 text-sm">
+          <li><a class="text-fg/90 hover:text-accent-ink" href={`${base}/#features`}>Features</a></li>
+          <li><a class="text-fg/90 hover:text-accent-ink" href={`${base}/#how-it-works`}>How it works</a></li>
+          <li><a class="text-fg/90 hover:text-accent-ink" href={`${base}/#privacy`}>Privacy</a></li>
+          <li><a class="text-fg/90 hover:text-accent-ink" href={`${base}/privacy/`}>Responsible use</a></li>
+          <li><a class="text-fg/90 hover:text-accent-ink" href={`${base}/#faq`}>FAQ</a></li>
+        </ul>
+      </nav>
+
+      <nav aria-label="Project">
+        <h2 class="text-xs font-semibold tracking-[0.16em] text-muted uppercase">Project</h2>
+        <ul class="mt-4 space-y-3 text-sm">
+          <li>
+            <a
+              class="text-fg/90 hover:text-accent-ink"
+              href={repo}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              GitHub repository
+            </a>
+          </li>
+          <li>
+            <a
+              class="text-fg/90 hover:text-accent-ink"
+              href={notices}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Third-party licences
+            </a>
+          </li>
+          <li>
+            <a
+              class="text-fg/90 hover:text-accent-ink"
+              href={docs}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Documentation
+            </a>
+          </li>
+        </ul>
+      </nav>
+    </div>
+
+
+
+    <div
+      class="mt-8 flex flex-col gap-2 border-t border-line pt-6 text-xs text-muted sm:flex-row sm:items-center sm:justify-between"
+    >
+      <p>© 2026 ClipMate. No project licence has been finalised yet.</p>
+      <p>Built with Expo, React Native, yt-dlp and FFmpeg.</p>
+    </div>
+  </div>
+</footer>

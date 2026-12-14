@@ -1,0 +1,22 @@
+---
+import BaseLayout from '../layouts/base-layout.astro';
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const title = 'Page not found — ClipMate';
+const description = 'The page you were looking for does not exist.';
+---
+
+<BaseLayout {title} {description}>
+  <section class="relative overflow-hidden">
+    <div class="container-page relative z-10 py-24 sm:py-32">
+      <p class="eyebrow">404</p>
+      <h1 class="mt-4 font-display text-4xl font-bold tracking-[-0.04em] sm:text-5xl">Page not found</h1>
+      <p class="mt-5 max-w-lg text-[15px] leading-relaxed text-muted">
+        The page you were looking for doesn’t exist or has moved.
+      </p>
+      <div class="mt-8">
+        <a class="btn-primary" href={`${base}/`}>Go to home</a>
+      </div>
+    </div>
+  </section>
+</BaseLayout>

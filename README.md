@@ -209,6 +209,18 @@ Core app and downloader flows are implemented in code (URL validation, format se
 | **8** | Full test matrix, profiling, recovery hardening | Planned |
 | **9** | Final polish, signing, APK/AAB release | Planned |
 
+## Website
+
+A static product website lives in [`website/`](website/) (Astro + TypeScript + Tailwind CSS). It is isolated from the mobile app and excluded from the app's TypeScript, ESLint, Jest and Metro checks.
+
+```bash
+cd website
+npm install
+npm run dev
+```
+
+See [`website/README.md`](website/README.md) for build/check commands and GitHub Pages deployment.
+
 ## Docs
 
 - [Product Spec](docs/PRODUCT_SPEC.md)

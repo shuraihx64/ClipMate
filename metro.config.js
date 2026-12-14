@@ -54,4 +54,23 @@ nativeWindConfig.transformer = {
   cssInterop_outputDirectory: cssInteropOutputDirectory,
 };
 
+/**
+ * The product website in `website/` has its own Node toolchain and must never
+ * enter the Android bundle. Blocking the directory keeps Metro from watching or
+ * resolving it if a stray relative import ever points that way.
+ */
+const websiteDir = path.join(projectRoot, 'website');
+const blockedPattern = new RegExp(
+  `^${websiteDir.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}[\\\\/]`,
+);
+const existingBlockList = nativeWindConfig.resolver.blockList;
+nativeWindConfig.resolver.blockList = [
+  ...(Array.isArray(existingBlockList)
+    ? existingBlockList
+    : existingBlockList
+      ? [existingBlockList]
+      : []),
+  blockedPattern,
+];
+
 module.exports = nativeWindConfig;
