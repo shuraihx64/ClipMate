@@ -40,7 +40,7 @@
 ## 🌐 Website
 
 <p align="center">
-  🌐 <a href="https://shuraihx64.github.io/ClipMate/"><strong>shuraihx64.github.io/ClipMate</strong></a>
+  🌐 <a href="https://shuraihx64.github.io/clipmate/"><strong>shuraihx64.github.io/ClipMate</strong></a>
 </p>
 
 ## ⬇️ Download
@@ -290,3 +290,4 @@ See:
 <p align="center">
   Made with ❤️ from Sri Lanka
 </p>
+
